@@ -41,6 +41,7 @@ import { parseTrustProxyHops, trustProxyWarning } from './config/trustProxy';
 import { addressFromRequest } from './auth/clientAddress';
 import { createForwardingDiagnostic } from './middleware/forwardingDiagnostic';
 import { isExposedError, reportGraphQLError } from './utils/graphqlErrors';
+import { startAuditRetention } from './auth/auditRetention';
 
 // Init complete - server start phase begins
 
@@ -56,6 +57,7 @@ const DEFAULT_PORT = 4001;
 let httpServerInstance: any;
 let apolloServerInstance: ApolloServer;
 let subscriptionServerInstance: any;
+let stopAuditRetention: (() => void) | undefined;
 
 const startServer = async (): Promise<any> => {
   try {
@@ -345,6 +347,7 @@ const corsOptions: cors.CorsOptions = {
     });
 
     httpServerInstance.listen(PORT, () => {
+      stopAuditRetention = startAuditRetention(prisma);
       logger.info(`
           🚀 GraphQL Server ready at http://localhost:${PORT}${apolloServerInstance.graphqlPath}
           🔌 Subscriptions ready at ws://localhost:${PORT}/graphql
@@ -379,6 +382,7 @@ const corsOptions: cors.CorsOptions = {
 // Rest of your shutdown handlers remain the same...
 const shutdown = async (signal: string) => {
   logger.info(`\n🛑 Received ${signal}. Shutting down gracefully...`);
+  stopAuditRetention?.();
   
   if (httpServerInstance) {
     httpServerInstance.close(async () => {
