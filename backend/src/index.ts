@@ -40,6 +40,7 @@ import { initAIOrchestrator, shutdownAIOrchestrator } from './bootstrap/aiOrches
 import { parseTrustProxyHops, trustProxyWarning } from './config/trustProxy';
 import { addressFromRequest } from './auth/clientAddress';
 import { createForwardingDiagnostic } from './middleware/forwardingDiagnostic';
+import { isExposedError, reportGraphQLError } from './utils/graphqlErrors';
 
 // Init complete - server start phase begins
 
@@ -148,11 +149,6 @@ const corsOptions: cors.CorsOptions = {
       logger.warn(`⚠️ ${webhookProblem}`);
     }
 
-    // Helper to decide if error is safe to show
-    const isExposedError = (code: string) => {
-      return ['BAD_USER_INPUT', 'UNAUTHENTICATED', 'FORBIDDEN', 'GRAPHQL_VALIDATION_FAILED', 'BAD_REQUEST'].includes(code);
-    };
-
     // 6. JSON BODY PARSER
     app.use(express.json());
 
@@ -210,19 +206,22 @@ const corsOptions: cors.CorsOptions = {
       ],
 
       formatError: (error: GraphQLError) => {
-        // Report to Sentry
-        Sentry.captureException(error);
-
         const code = error.extensions?.code || 'INTERNAL_SERVER_ERROR';
         const originalError = error.originalError as any; 
         const errorId = originalError?.errorId || `err_${Date.now()}`;
 
-        logger.error(`[${code}] ${error.message}`, {
-          errorId,
-          stack: originalError?.stack,
-          path: error.path,
-          locations: error.locations
-        });
+        // Expected refusals are counted quietly; everything else is logged and sent to Sentry.
+        reportGraphQLError(
+          {
+            code: code as string,
+            message: error.message,
+            errorId,
+            stack: originalError?.stack,
+            path: error.path,
+            locations: error.locations,
+          },
+          error,
+        );
 
         if (process.env.NODE_ENV === 'production') {
           if (!isExposedError(code as string)) {
