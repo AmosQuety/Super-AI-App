@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { missingPrecacheEntries, precacheEntries, stampServiceWorker, versionFromBuild } from "../scripts/sw-version.mjs";
-import { IDLE_BEFORE_RELOAD_MS, shouldReloadForUpdate } from "../src/utils/updateReload.ts";
+import { IDLE_BEFORE_RELOAD_MS, hasUnsentText, shouldReloadForUpdate } from "../src/utils/updateReload.ts";
 
 const SW = `const CACHE_NAME = 'xemora-v5';\nself.addEventListener('install', () => {});\n`;
 
@@ -92,10 +92,12 @@ test("the build stops when the worker names a file that is not in the build", ()
   assert.match(result.stderr, /gone\.css/);
 });
 
+type WorkerListener = (event: { waitUntil: (promise: Promise<unknown>) => void }) => void;
+
 function installLiveWorker(failingUrl?: string) {
-  const listeners: Record<string, (event: any) => void> = {};
+  const listeners: Record<string, WorkerListener> = {};
   const added: string[] = [];
-  const fakeSelf = { addEventListener: (name: string, fn: any) => (listeners[name] = fn), skipWaiting: () => undefined, clients: { claim: async () => undefined } };
+  const fakeSelf = { addEventListener: (name: string, fn: WorkerListener) => (listeners[name] = fn), skipWaiting: () => undefined, clients: { claim: async () => undefined } };
   const fakeCaches = {
     open: async () => ({
       add: async (url: string) => {
@@ -111,7 +113,7 @@ function installLiveWorker(failingUrl?: string) {
   };
   new Function("self", "caches", "fetch", LIVE_WORKER)(fakeSelf, fakeCaches, async () => undefined);
   let finished: Promise<unknown> = Promise.resolve();
-  listeners.install({ waitUntil: (promise: Promise<unknown>) => (finished = promise) });
+  listeners.install({ waitUntil: (promise) => (finished = promise) });
   return { finished, added };
 }
 
@@ -126,4 +128,33 @@ test("the worker installs normally when everything can be fetched", async () => 
   const { finished, added } = installLiveWorker();
   await assert.doesNotReject(finished);
   assert.deepEqual(added.sort(), [...precacheEntries(LIVE_WORKER)].sort());
+});
+
+
+// A draft is something the person typed and has not sent. Only fields they edited count, so a page
+// that pre-fills a field (the settings page shows the saved name) never blocks an update, and a
+// field with no type attribute, a password field or a contenteditable box is not missed.
+const field = (value: string, connected = true) => ({ isConnected: connected, value });
+
+test("nothing edited means no draft, however full the page's fields are", () => {
+  assert.equal(hasUnsentText([]), false);
+});
+
+test("an edited field that still holds text is a draft, whatever kind of field it is", () => {
+  assert.equal(hasUnsentText([field("half a message")]), true);
+  assert.equal(hasUnsentText([{ isConnected: true, textContent: "typed into a contenteditable box" }]), true);
+  assert.equal(hasUnsentText([field("s3cret-pass")]), true, "a half-filled password form is not thrown away either");
+});
+
+test("a field that was edited and then cleared, or holds only spaces, is not a draft", () => {
+  assert.equal(hasUnsentText([field("")]), false);
+  assert.equal(hasUnsentText([field("   \n ")]), false);
+});
+
+test("a field that has left the page is not a draft", () => {
+  assert.equal(hasUnsentText([field("typed on a screen the person has since left", false)]), false);
+});
+
+test("one draft among several fields is enough to wait", () => {
+  assert.equal(hasUnsentText([field(""), field("   "), field("this one counts")]), true);
 });
