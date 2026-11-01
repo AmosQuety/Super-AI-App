@@ -16,3 +16,16 @@ export function stampServiceWorker(workerSource, version) {
   }
   return workerSource.replace(CACHE_NAME_LINE, `$1xemora-${version}$2`);
 }
+
+// The files the worker downloads and stores when it installs, read from its `const ASSETS = [...]`.
+export function precacheEntries(workerSource) {
+  const list = /const ASSETS = \[([\s\S]*?)\];/.exec(workerSource);
+  if (!list) return [];
+  return [...list[1].matchAll(/'([^']+)'|"([^"]+)"/g)].map((match) => match[1] ?? match[2]);
+}
+
+// A worker that names a file the site does not have used to fail to install (the whole list is
+// fetched together), so no browser ever received a new version. The build checks the list.
+export function missingPrecacheEntries(entries, fileExists) {
+  return entries.filter((entry) => !fileExists(entry));
+}

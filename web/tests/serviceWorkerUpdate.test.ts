@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { stampServiceWorker, versionFromBuild } from "../scripts/sw-version.mjs";
+import { missingPrecacheEntries, precacheEntries, stampServiceWorker, versionFromBuild } from "../scripts/sw-version.mjs";
 import { IDLE_BEFORE_RELOAD_MS, shouldReloadForUpdate } from "../src/utils/updateReload.ts";
 
 const SW = `const CACHE_NAME = 'xemora-v5';\nself.addEventListener('install', () => {});\n`;
@@ -63,4 +63,67 @@ test("a tab that has been idle long enough may reload, a busy one may not", () =
 
 test("a half-written message is never thrown away, even in a hidden or idle tab", () => {
   assert.equal(shouldReloadForUpdate({ hidden: true, idleMs: 10 * IDLE_BEFORE_RELOAD_MS, hasUnsentText: true }), false);
+});
+
+
+const LIVE_WORKER = readFileSync(path.resolve("public/sw.js"), "utf8");
+
+test("the precache list of the real worker is read from its source", () => {
+  assert.deepEqual(precacheEntries("const ASSETS = [\n  '/',\n  '/a.css',\n];"), ["/", "/a.css"]);
+  assert.ok(precacheEntries(LIVE_WORKER).length >= 1);
+});
+
+// The bug this guards: the worker listed /index.css and /animation.css, which the build no longer
+// produces. Fetching them failed, so installing the worker failed, so no browser ever received a
+// new version and open tabs never reloaded.
+test("every file the real worker precaches exists in the site", () => {
+  const exists = (entry: string) =>
+    entry === "/" || entry === "/index.html"
+      ? existsSync(path.resolve("index.html"))
+      : existsSync(path.resolve("public", entry.replace(/^\//, "")));
+  const missing = missingPrecacheEntries(precacheEntries(LIVE_WORKER), exists);
+  assert.deepEqual(missing, [], `sw.js precaches files that do not exist: ${missing.join(", ")}`);
+});
+
+test("the build stops when the worker names a file that is not in the build", () => {
+  const worker = "const CACHE_NAME = 'xemora-v5';\nconst ASSETS = ['/', '/gone.css'];\n";
+  const result = build("<html></html>", worker);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /gone\.css/);
+});
+
+function installLiveWorker(failingUrl?: string) {
+  const listeners: Record<string, (event: any) => void> = {};
+  const added: string[] = [];
+  const fakeSelf = { addEventListener: (name: string, fn: any) => (listeners[name] = fn), skipWaiting: () => undefined, clients: { claim: async () => undefined } };
+  const fakeCaches = {
+    open: async () => ({
+      add: async (url: string) => {
+        if (url === failingUrl) throw new Error(`404 ${url}`);
+        added.push(url);
+      },
+      addAll: async (urls: string[]) => {
+        if (failingUrl && urls.includes(failingUrl)) throw new Error(`404 ${failingUrl}`);
+        added.push(...urls);
+      },
+    }),
+    keys: async () => [],
+  };
+  new Function("self", "caches", "fetch", LIVE_WORKER)(fakeSelf, fakeCaches, async () => undefined);
+  let finished: Promise<unknown> = Promise.resolve();
+  listeners.install({ waitUntil: (promise: Promise<unknown>) => (finished = promise) });
+  return { finished, added };
+}
+
+test("the worker installs even when one precached file cannot be fetched", async () => {
+  const victim = precacheEntries(LIVE_WORKER)[0];
+  const { finished, added } = installLiveWorker(victim);
+  await assert.doesNotReject(finished, "a failed precache must not stop a new version from installing");
+  assert.ok(!added.includes(victim));
+});
+
+test("the worker installs normally when everything can be fetched", async () => {
+  const { finished, added } = installLiveWorker();
+  await assert.doesNotReject(finished);
+  assert.deepEqual(added.sort(), [...precacheEntries(LIVE_WORKER)].sort());
 });
