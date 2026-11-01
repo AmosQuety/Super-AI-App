@@ -9,18 +9,31 @@ const { ipKeyGenerator } = require('express-rate-limit');
 const ANONYMOUS_GRAPHQL_LIMIT = 100;
 const SIGNED_IN_GRAPHQL_LIMIT = 300;
 
-// Who made a request, for limiting only: the account in a correctly signed, unexpired token.
-// Many phones can share one public address, so counting signed-in users by address would let a
-// crowd on one mobile network use up each other's allowance. A token that does not verify counts
-// as no account, so a forged one gets neither a bigger allowance nor a bucket of its own.
-function signedInUserId(req: { headers: Record<string, unknown> }): string | undefined {
+// Who made a request, for limiting only: the account in a correctly signed, unexpired token, plus
+// the token's session version and password fingerprint. Many phones can share one public address,
+// so counting signed-in users by address would let a crowd on one mobile network use up each
+// other's allowance. The version and fingerprint keep a token the server no longer accepts (the
+// owner signed out other sessions or changed the password) from spending the owner's current
+// allowance. A token that does not verify counts as no account, so a forged one gets neither a
+// bigger allowance nor a bucket of its own. Each request's token is checked once.
+const identities = new WeakMap<object, string | null>();
+
+function signedInKey(req: { headers: Record<string, unknown> }): string | null {
+  const known = identities.get(req);
+  if (known !== undefined) return known;
+
+  let key: string | null = null;
   const header = req.headers.authorization;
-  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return undefined;
-  try {
-    return SecurityConfig.verifyToken(header.slice('Bearer '.length)).userId;
-  } catch {
-    return undefined;
+  if (typeof header === 'string' && header.startsWith('Bearer ')) {
+    try {
+      const { userId, pwf, sv } = SecurityConfig.verifyToken(header.slice('Bearer '.length));
+      key = `user:${userId}:${pwf ?? ''}:${sv ?? 0}`;
+    } catch {
+      key = null;
+    }
   }
+  identities.set(req, key);
+  return key;
 }
 
 export class RateLimitService {
@@ -49,13 +62,13 @@ export class RateLimitService {
       windowMs: 1 * 60 * 1000, // 1 minute
       // 300 requests a minute per signed-in account (several screens poll for progress), 100 per
       // network address for everyone else.
-      limit: (req) => (signedInUserId(req) ? SIGNED_IN_GRAPHQL_LIMIT : ANONYMOUS_GRAPHQL_LIMIT),
+      limit: (req) => (signedInKey(req) ? SIGNED_IN_GRAPHQL_LIMIT : ANONYMOUS_GRAPHQL_LIMIT),
       message: 'Too many GraphQL requests, please try again later.',
       standardHeaders: true,
       legacyHeaders: false,
       keyGenerator: (req) => {
-        const userId = signedInUserId(req);
-        if (userId) return `user:${userId}`;
+        const accountKey = signedInKey(req);
+        if (accountKey) return accountKey;
         // ipKeyGenerator takes the address text (and groups IPv6 by network). Handing it the whole
         // request returned the request object itself as the key, so every request got a bucket of
         // its own and nothing was ever limited.

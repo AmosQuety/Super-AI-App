@@ -40,8 +40,9 @@ import { initAIOrchestrator, shutdownAIOrchestrator } from './bootstrap/aiOrches
 import { parseTrustProxyHops, trustProxyWarning } from './config/trustProxy';
 import { addressFromRequest } from './auth/clientAddress';
 import { createForwardingDiagnostic } from './middleware/forwardingDiagnostic';
-import { isExposedError, reportGraphQLError } from './utils/graphqlErrors';
+import { formatGraphQLError } from './utils/graphqlErrors';
 import { startAuditRetention } from './auth/auditRetention';
+import { startMetricSummary } from './utils/securityMetrics';
 
 // Init complete - server start phase begins
 
@@ -58,6 +59,7 @@ let httpServerInstance: any;
 let apolloServerInstance: ApolloServer;
 let subscriptionServerInstance: any;
 let stopAuditRetention: (() => void) | undefined;
+let stopMetricSummary: (() => void) | undefined;
 
 const startServer = async (): Promise<any> => {
   try {
@@ -207,46 +209,7 @@ const corsOptions: cors.CorsOptions = {
         }
       ],
 
-      formatError: (error: GraphQLError) => {
-        const code = error.extensions?.code || 'INTERNAL_SERVER_ERROR';
-        const originalError = error.originalError as any; 
-        const errorId = originalError?.errorId || `err_${Date.now()}`;
-
-        // Expected refusals are counted quietly; everything else is logged and sent to Sentry.
-        reportGraphQLError(
-          {
-            code: code as string,
-            message: error.message,
-            errorId,
-            stack: originalError?.stack,
-            path: error.path,
-            locations: error.locations,
-          },
-          error,
-        );
-
-        if (process.env.NODE_ENV === 'production') {
-          if (!isExposedError(code as string)) {
-            return {
-              message: "Internal Server Error",
-              extensions: { 
-                code: 'INTERNAL_SERVER_ERROR',
-                errorId 
-              }
-            };
-          }
-        }
-
-        return {
-          message: error.message,
-          locations: error.locations,
-          path: error.path,
-          extensions: {
-            ...error.extensions,
-            errorId
-          }
-        };
-      },
+      formatError: (error: GraphQLError) => formatGraphQLError(error),
     });
 
     // Start Apollo Server
@@ -348,6 +311,7 @@ const corsOptions: cors.CorsOptions = {
 
     httpServerInstance.listen(PORT, () => {
       stopAuditRetention = startAuditRetention(prisma);
+      stopMetricSummary = startMetricSummary();
       logger.info(`
           🚀 GraphQL Server ready at http://localhost:${PORT}${apolloServerInstance.graphqlPath}
           🔌 Subscriptions ready at ws://localhost:${PORT}/graphql
@@ -383,6 +347,7 @@ const corsOptions: cors.CorsOptions = {
 const shutdown = async (signal: string) => {
   logger.info(`\n🛑 Received ${signal}. Shutting down gracefully...`);
   stopAuditRetention?.();
+  stopMetricSummary?.();
   
   if (httpServerInstance) {
     httpServerInstance.close(async () => {

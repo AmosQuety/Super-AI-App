@@ -54,8 +54,14 @@ async function theGraphQLLimiterCapsEachClientSeparately() {
   }
 }
 
-const tokenFor = (id: string) =>
-  SecurityConfig.generateToken({ id, email: `${id}@example.test`, role: "USER", password: "hash", sessionVersion: 0 });
+const tokenFor = (id: string, options: { password?: string; sessionVersion?: number } = {}) =>
+  SecurityConfig.generateToken({
+    id,
+    email: `${id}@example.test`,
+    role: "USER",
+    password: options.password ?? "hash",
+    sessionVersion: options.sessionVersion ?? 0,
+  });
 
 async function withTheLimiter<T>(run: (port: number) => Promise<T>): Promise<T> {
   const app = express();
@@ -89,6 +95,22 @@ async function signedInUsersAreCountedByAccountNotByAddress() {
   });
 }
 
+// A token the server no longer accepts (the owner signed out other sessions or changed the
+// password) still verifies as a signature. It must not share the owner's current allowance, or a
+// thief holding it could keep the owner locked out with 429 answers for the token's whole life.
+async function aRevokedTokenCannotSpendTheOwnersCurrentAllowance() {
+  await withTheLimiter(async (port) => {
+    const stolen = tokenFor("user_carol", { sessionVersion: 0 });
+    const current = tokenFor("user_carol", { sessionVersion: 1 });
+    const afterPasswordChange = tokenFor("user_carol", { sessionVersion: 1, password: "new-hash" });
+
+    for (let i = 0; i < 300; i++) await status(port, "203.0.113.20", stolen);
+    assert.equal(await status(port, "203.0.113.20", stolen), 429, "the thief runs out of their own allowance");
+    assert.equal(await status(port, "198.51.100.20", current), 200, "the owner's current session is untouched");
+    assert.equal(await status(port, "198.51.100.20", afterPasswordChange), 200, "and so is a session after a password change");
+  });
+}
+
 async function aTokenThatIsNotValidIsTreatedAsAnonymous() {
   await withTheLimiter(async (port) => {
     const forged = `${tokenFor("user_mallory").slice(0, -4)}AAAA`;
@@ -100,6 +122,7 @@ async function aTokenThatIsNotValidIsTreatedAsAnonymous() {
 
 theGraphQLLimiterCapsEachClientSeparately()
   .then(signedInUsersAreCountedByAccountNotByAddress)
+  .then(aRevokedTokenCannotSpendTheOwnersCurrentAllowance)
   .then(aTokenThatIsNotValidIsTreatedAsAnonymous)
   .then(() => {
     console.log("rateLimiter tests passed");

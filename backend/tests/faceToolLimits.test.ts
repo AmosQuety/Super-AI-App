@@ -84,6 +84,15 @@ async function anonymousCallersAreLimitedByNetworkAndMoreTightly() {
   assert.ok(ANONYMOUS_FACE_TOOL_LIMIT < SIGNED_IN_FACE_TOOL_LIMIT);
 }
 
+async function anonymousCallersInOneIpv6NetworkShareOneAllowance() {
+  reset();
+  for (let i = 0; i < ANONYMOUS_FACE_TOOL_LIMIT; i++) {
+    assert.equal((await compare(makeContext({ ip: `2001:db8:7:7::${i + 1}` }).context)).success, true);
+  }
+  assert.match((await compare(makeContext({ ip: "2001:db8:7:7:abcd::1" }).context)).error, /too many/i, "another address of the same /64");
+  assert.equal((await compare(makeContext({ ip: "2001:db8:7:8::1" }).context)).success, true, "a different network");
+}
+
 async function aSignedInUserIsNotCountedAgainstTheirAddress() {
   reset();
   const anonymous = makeContext({ ip: "203.0.113.5" }).context;
@@ -95,6 +104,7 @@ async function aSignedInUserIsNotCountedAgainstTheirAddress() {
 async function main() {
   await aSignedInUserHasAnAllowanceAcrossAllThreeTools();
   await anonymousCallersAreLimitedByNetworkAndMoreTightly();
+  await anonymousCallersInOneIpv6NetworkShareOneAllowance();
   await aSignedInUserIsNotCountedAgainstTheirAddress();
   console.log("faceToolLimits tests passed");
 }
