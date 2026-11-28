@@ -5,20 +5,19 @@ Last updated: 2026-11-29
 ## Now
 Mobile parity is not finished (developer, 2026-11-28: the app must look like the web app and have its features). Decided: dark by default plus a light mode.
 
-Step 1, the visual foundation, is built on branch `mobile-parity/theme` and is NOT committed; waiting for the developer to review sign-in and Home in both themes. Done: palette in `mobile/App/libs/theme.ts`, `hooks/use-app-theme.tsx` (choice kept in secure storage, survives restart), theme toggle on Home and Profile, themed shared components, headers and tab bar, new sign-in and Home. No native rebuild needed on Android.
+Branch `mobile-parity/theme`. Step 1 (visual foundation) was approved by the developer on 2026-11-29 and committed (`37088a0`, `5f9f6f0`), not pushed.
 
-Checked on the emulator: both themes on sign-in, Home and Profile; `tsc`, eslint (one old warning), prettier on changed folders and `npm test` pass; flows `qa-auth-signin-home-signout` and `qa-profile-sign-out-other-devices` pass. `qa-profile-name-and-settings` fails twice at step 60: the Save button is below the fold (a floating keyboard toolbar shows; Save appears after scrolling). That screen's layout is not changed by this work, but this was not compared against `master`.
+Step 2 (all remaining screens converted to the theme) is built and NOT committed; waiting for the developer to review it. Sign-in and sign-up now share `components/auth/auth-screen.tsx` and `password-input.tsx`; `action` was added to the palette; `qa-profile-name-and-settings` got a scroll step before Save and now passes.
 
-Unconverted screens look broken in dark mode (grey labels on dark cards, unreadable on Assistant settings), so do not merge until they are converted.
+Checked: `tsc`, eslint (one old warning), prettier, `npm test`; seven flows pass (sign-in, sign-out-other-devices, name-and-settings, new chat reply, image restore, voice translate and undo, recent tasks). Seen on the emulator in dark: sign-in, sign-up, home, chat list, conversation, new chat, voice and its popup, tasks, image results, assistant settings, change password, edit name. Seen in light: sign-in, home, profile, voice, conversation, new chat. NOT seen: not-found, error boundary, image enlarged view in light. NOT run: the session-expiry flow (needs 60s tokens) and image generation (costs provider credit).
 
 PR #11 was merged and deployed on 2026-11-29 (`204e3a3`); two production log reads showed only the VAPID warning, no `[audit]` failure.
 
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push.
 
 ## Next
-1. Developer: review sign-in and Home on the emulator, then say whether to commit step 1.
-2. Convert the remaining screens: sign-up, chats (list, new, conversation), image, voice, tasks, account (edit name, assistant settings, change password), error boundary, not-found. Add a scroll step to `qa-profile-name-and-settings` if it still fails.
-3. Build the missing features.
+1. Developer: review step 2 on the emulator, then say whether to commit it, push the branch and open a pull request.
+2. Plan the missing features, one slice at a time (suggested first: chat document upload and knowledge base, or the security center; face and voice sign-in need an independent review).
 
 Waiting from 2026-11-01 (ops branch):
 1. Developer: on PR #11, dismiss the CodeQL alert at `backend/src/auth/security.ts:87` as a false positive (input is the stored bcrypt hash, used only to detect password changes); DeepSource JavaScript findings are unread. This is the deploy that finally lets the service worker install, so open tabs start updating.
