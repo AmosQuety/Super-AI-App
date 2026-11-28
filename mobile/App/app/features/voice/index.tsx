@@ -38,6 +38,8 @@ import {
   Languages,
   Mic,
 } from 'lucide-react-native';
+import { useAppTheme } from '../../../hooks/use-app-theme';
+import { GradientFill } from '../../../components/brand/gradient-fill';
 
 // Types and Configuration remain the same...
 interface Voice {
@@ -126,6 +128,7 @@ const AI_FEATURES = {
 };
 
 export default function VoiceScreen() {
+  const { palette, gradients } = useAppTheme();
   // State Management (same as before)
   const [text, setText] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -533,40 +536,41 @@ export default function VoiceScreen() {
   };
 
   return (
-    <View className="flex-1 bg-slate-50">
+    <View className="flex-1 bg-page">
       {/* Welcome Header with Premium Design */}
-      <View className="border-b border-slate-100 bg-white px-6 pb-8 pt-16">
+      <View className="border-b border-edge bg-page px-5 pb-5 pt-5">
         <View className="mb-4 flex-row items-center justify-between">
           <View className="flex-row items-center">
-            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500 shadow-lg shadow-indigo-500/30">
+            <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-2xl">
+              <GradientFill colors={gradients.action} direction="diagonal" />
               <Mic size={24} color="white" />
             </View>
             <View className="ml-3">
-              <Text className="text-2xl font-bold text-slate-800">Voice tools</Text>
-              <Text className="text-sm text-slate-500">Speak, translate and summarize</Text>
+              <Text className="text-2xl font-bold text-ink">Voice tools</Text>
+              <Text className="text-sm text-ink-subtle">Speak, translate and summarize</Text>
             </View>
           </View>
           <TouchableOpacity
             onPress={() => setShowAIModal(true)}
             accessibilityRole="button"
             accessibilityLabel="Voice settings"
-            className="h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-100"
+            className="h-12 w-12 items-center justify-center rounded-2xl border border-edge bg-raised"
             activeOpacity={0.7}>
-            <Settings size={20} color="#475569" />
+            <Settings size={20} color={palette.inkMuted} />
           </TouchableOpacity>
         </View>
 
         {/* Welcome Message */}
-        <View className="rounded-2xl border border-indigo-100 bg-indigo-50 p-4">
+        <View className="rounded-2xl border border-accent/30 bg-accent/10 p-4">
           <View className="flex-row items-center">
-            <View className="h-10 w-10 items-center justify-center rounded-xl bg-indigo-100">
-              <Sparkles size={18} color="#4F46E5" />
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+              <Sparkles size={18} color={palette.accent} />
             </View>
             <View className="ml-3 flex-1">
-              <Text className="text-sm font-semibold text-indigo-800">
+              <Text className="text-sm font-semibold text-accent">
                 Your text, spoken or reworked
               </Text>
-              <Text className="mt-1 text-xs text-indigo-600">
+              <Text className="mt-1 text-xs text-accent">
                 Type or paste text, then listen to it, translate it or summarize it.
               </Text>
             </View>
@@ -576,50 +580,50 @@ export default function VoiceScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
         {/* AI Status Card */}
-        <View className="mx-5 mt-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <View className="mx-5 mt-6 rounded-3xl border border-edge bg-surface p-5">
           <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-lg font-bold text-slate-800">Current settings</Text>
+            <Text className="text-lg font-bold text-ink">Current settings</Text>
           </View>
 
           <View className="flex-row justify-between">
             <View className="flex-1 items-center">
-              <View className="mb-2 h-12 w-12 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50">
+              <View className="mb-2 h-12 w-12 items-center justify-center rounded-2xl border border-accent/30 bg-accent/10">
                 <Text className="text-lg">{selectedVoice.icon}</Text>
               </View>
-              <Text className="text-center text-xs font-medium text-slate-700">
+              <Text className="text-center text-xs font-medium text-ink-muted">
                 {selectedVoice.name}
               </Text>
-              <Text className="text-center text-xs text-slate-400">Voice</Text>
+              <Text className="text-center text-xs text-ink-subtle">Voice</Text>
             </View>
 
             <View className="flex-1 items-center">
-              <View className="mb-2 h-12 w-12 items-center justify-center rounded-2xl border border-amber-100 bg-amber-50">
+              <View className="mb-2 h-12 w-12 items-center justify-center rounded-2xl border border-tint-amber/40 bg-tint-amber/10">
                 <Text className="text-lg">{detectedEmotion.icon}</Text>
               </View>
-              <Text className="text-center text-xs font-medium text-slate-700">
+              <Text className="text-center text-xs font-medium text-ink-muted">
                 {detectedEmotion.name}
               </Text>
-              <Text className="text-center text-xs text-slate-600">Tone (guess)</Text>
+              <Text className="text-center text-xs text-ink-muted">Tone (guess)</Text>
             </View>
 
             <View className="flex-1 items-center">
-              <View className="mb-2 h-12 w-12 items-center justify-center rounded-2xl border border-emerald-100 bg-emerald-50">
+              <View className="mb-2 h-12 w-12 items-center justify-center rounded-2xl border border-success/40 bg-success/10">
                 <Text className="text-lg">{selectedLanguage.flag}</Text>
               </View>
-              <Text className="text-center text-xs font-medium text-slate-700">
+              <Text className="text-center text-xs font-medium text-ink-muted">
                 {selectedLanguage.name}
               </Text>
-              <Text className="text-center text-xs text-slate-400">Language</Text>
+              <Text className="text-center text-xs text-ink-subtle">Language</Text>
             </View>
           </View>
         </View>
 
         {/* Text Input Section */}
-        <View className="mx-5 mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <View className="mx-5 mt-6 rounded-3xl border border-edge bg-surface p-6">
           <View className="mb-4 flex-row items-center justify-between">
-            <Text className="text-xl font-bold text-slate-800">Your Text</Text>
-            <View className="flex-row items-center rounded-full bg-slate-50 px-3 py-1.5">
-              <Text className="text-xs font-medium text-slate-600">
+            <Text className="text-xl font-bold text-ink">Your Text</Text>
+            <View className="flex-row items-center rounded-full bg-field px-3 py-1.5">
+              <Text className="text-xs font-medium text-ink-muted">
                 {wordCount} words • {charCount}/{MAX_TEXT_LENGTH} chars
               </Text>
             </View>
@@ -629,7 +633,7 @@ export default function VoiceScreen() {
             multiline
             numberOfLines={6}
             placeholder="Type or paste your text here..."
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={palette.inkSubtle}
             value={text}
             onChangeText={(value) => {
               setText(value);
@@ -640,14 +644,14 @@ export default function VoiceScreen() {
             testID="voice-text"
             editable={busyAction === null}
             accessibilityLabel="Text to speak, translate or summarize"
-            className="min-h-[160px] rounded-2xl border-2 border-slate-200 bg-slate-50 p-4 text-base leading-6 text-slate-800"
+            className="min-h-[160px] rounded-2xl border-2 border-edge bg-field p-4 text-base leading-6 text-ink"
             style={{ textAlignVertical: 'top' }}
           />
 
           {text.trim().length > 0 && (
-            <View className="mt-4 flex-row items-center rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-              <Check size={16} color="#059669" />
-              <Text className="ml-2 flex-1 text-sm text-emerald-700">
+            <View className="mt-4 flex-row items-center rounded-xl border border-success/40 bg-success/10 p-3">
+              <Check size={16} color={palette.success} />
+              <Text className="ml-2 flex-1 text-sm text-success">
                 Ready • ~{estimatedDuration()}s • {detectedEmotion.name} tone (a guess from the
                 words)
               </Text>
@@ -657,13 +661,13 @@ export default function VoiceScreen() {
           {/* Progress Bar */}
           {isSpeaking && (
             <View className="mt-4">
-              <View className="h-2 overflow-hidden rounded-full bg-slate-200">
+              <View className="h-2 overflow-hidden rounded-full bg-raised">
                 <View
-                  className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                  className="h-full rounded-full bg-action transition-all duration-300"
                   style={{ width: `${speechProgress * 100}%` }}
                 />
               </View>
-              <Text className="mt-2 text-center text-xs text-slate-500">
+              <Text className="mt-2 text-center text-xs text-ink-subtle">
                 {Math.round(speechProgress * 100)}% Complete
               </Text>
             </View>
@@ -673,7 +677,7 @@ export default function VoiceScreen() {
           <View className="mt-4 flex-row gap-3">
             <TouchableOpacity
               onPress={insertSampleText}
-              className="flex-1 rounded-xl bg-indigo-500 py-4 shadow-lg shadow-indigo-500/30"
+              className="flex-1 rounded-xl bg-action py-4"
               activeOpacity={0.8}>
               <Text className="text-center text-sm font-semibold text-white">Load Sample Text</Text>
             </TouchableOpacity>
@@ -683,7 +687,7 @@ export default function VoiceScreen() {
               accessibilityRole="button"
               accessibilityLabel="Clear the text"
               className={`h-14 w-14 items-center justify-center rounded-xl border-2 ${
-                text ? 'border-rose-200 bg-rose-50' : 'border-slate-200 bg-slate-100'
+                text ? 'border-danger/40 bg-danger/10' : 'border-edge bg-raised'
               }`}
               activeOpacity={0.8}>
               <Text className="text-lg">{text ? '🗑️' : '📝'}</Text>
@@ -692,19 +696,15 @@ export default function VoiceScreen() {
         </View>
 
         {/* Main Speech Control */}
-        <View className="mx-5 mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <Text className="mb-4 text-xl font-bold text-slate-800">Speech Control</Text>
+        <View className="mx-5 mt-6 rounded-3xl border border-edge bg-surface p-6">
+          <Text className="mb-4 text-xl font-bold text-ink">Speech Control</Text>
 
           <TouchableOpacity
             onPress={isSpeaking ? stopSpeaking : speakText}
             disabled={!text.trim()}
-            className={`flex-row items-center justify-center rounded-2xl py-5 shadow-lg ${
-              !text.trim()
-                ? 'bg-slate-300 shadow-slate-300/30'
-                : isSpeaking
-                  ? 'bg-rose-500 shadow-rose-500/30'
-                  : 'bg-indigo-500 shadow-indigo-500/30'
-            }`}
+            className={`flex-row items-center justify-center rounded-2xl py-5 ${
+              isSpeaking ? 'bg-red-600' : 'bg-action'
+            } ${text.trim() ? '' : 'opacity-50'}`}
             activeOpacity={0.8}>
             {isSpeaking ? (
               <>
@@ -720,9 +720,9 @@ export default function VoiceScreen() {
           </TouchableOpacity>
 
           {isSpeaking && (
-            <View className="mt-4 flex-row items-center rounded-xl border border-emerald-300 bg-emerald-50 p-4">
-              <View className="mr-3 h-3 w-3 rounded-full bg-emerald-500" />
-              <Text className="flex-1 text-sm font-semibold text-emerald-700">
+            <View className="mt-4 flex-row items-center rounded-xl border border-success/40 bg-success/10 p-4">
+              <View className="mr-3 h-3 w-3 rounded-full bg-success" />
+              <Text className="flex-1 text-sm font-semibold text-success">
                 🔊 Speaking in {selectedLanguage.name} (tone guess: {detectedEmotion.name})
               </Text>
             </View>
@@ -733,44 +733,44 @@ export default function VoiceScreen() {
             <TouchableOpacity
               onPress={handleCopy}
               disabled={!text.trim()}
-              className={`flex-1 flex-row items-center justify-center rounded-xl py-3.5 shadow-sm ${
-                !text.trim() ? 'bg-slate-300' : 'bg-blue-500'
+              className={`flex-1 flex-row items-center justify-center rounded-xl border border-edge bg-field py-3.5 ${
+                text.trim() ? '' : 'opacity-50'
               }`}>
-              <Copy size={18} color="white" />
-              <Text className="ml-2 text-sm font-semibold text-white">Copy</Text>
+              <Copy size={18} color={palette.accent} />
+              <Text className="ml-2 text-sm font-semibold text-ink">Copy</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={handleSave}
               disabled={!text.trim()}
-              className={`flex-1 flex-row items-center justify-center rounded-xl py-3.5 shadow-sm ${
-                !text.trim() ? 'bg-slate-300' : 'bg-emerald-500'
+              className={`flex-1 flex-row items-center justify-center rounded-xl border border-edge bg-field py-3.5 ${
+                text.trim() ? '' : 'opacity-50'
               }`}>
-              <Save size={18} color="white" />
-              <Text className="ml-2 text-sm font-semibold text-white">Save</Text>
+              <Save size={18} color={palette.accent} />
+              <Text className="ml-2 text-sm font-semibold text-ink">Save</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={handleShare}
               disabled={!text.trim()}
-              className={`flex-1 flex-row items-center justify-center rounded-xl py-3.5 shadow-sm ${
-                !text.trim() ? 'bg-slate-300' : 'bg-purple-500'
+              className={`flex-1 flex-row items-center justify-center rounded-xl border border-edge bg-field py-3.5 ${
+                text.trim() ? '' : 'opacity-50'
               }`}>
-              <Share2 size={18} color="white" />
-              <Text className="ml-2 text-sm font-semibold text-white">Share</Text>
+              <Share2 size={18} color={palette.accent} />
+              <Text className="ml-2 text-sm font-semibold text-ink">Share</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Quick Actions */}
-        <View className="mx-5 mt-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <Text className="mb-4 text-xl font-bold text-slate-800">Quick Actions</Text>
+        <View className="mx-5 mt-6 rounded-3xl border border-edge bg-surface p-6">
+          <Text className="mb-4 text-xl font-bold text-ink">Quick Actions</Text>
           {resultNote ? (
             <Text
               testID="voice-result-note"
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
-              className="mb-3 text-sm font-medium text-indigo-700">
+              className="mb-3 text-sm font-medium text-accent">
               {resultNote}. You can undo it below.
             </Text>
           ) : null}
@@ -780,8 +780,8 @@ export default function VoiceScreen() {
               testID="voice-error"
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
-              className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3">
-              <Text className="text-sm text-red-800">{processFailure.message}</Text>
+              className="mb-3 rounded-xl border border-danger/40 bg-danger/10 p-3">
+              <Text className="text-sm text-danger">{processFailure.message}</Text>
             </View>
           ) : null}
 
@@ -792,8 +792,8 @@ export default function VoiceScreen() {
               testID="voice-translate-open"
               accessibilityRole="button"
               accessibilityLabel="Translate"
-              className={`flex-1 flex-row items-center justify-center rounded-xl py-3.5 shadow-sm ${
-                !text.trim() || isTranslating ? 'bg-slate-300' : 'bg-blue-500'
+              className={`flex-1 flex-row items-center justify-center rounded-xl bg-action py-3.5 ${
+                !text.trim() || isTranslating ? 'opacity-50' : ''
               }`}>
               <Languages size={18} color="white" />
               <Text className="ml-2 text-sm font-semibold text-white">
@@ -807,8 +807,8 @@ export default function VoiceScreen() {
               accessibilityRole="button"
               accessibilityLabel="Summarize"
               disabled={isProcessing || !text.trim()}
-              className={`flex-1 flex-row items-center justify-center rounded-xl py-3.5 shadow-sm ${
-                !text.trim() || isProcessing ? 'bg-slate-300' : 'bg-amber-700'
+              className={`flex-1 flex-row items-center justify-center rounded-xl bg-amber-700 py-3.5 ${
+                !text.trim() || isProcessing ? 'opacity-50' : ''
               }`}>
               <Sparkles size={18} color="white" />
               <Text className="ml-2 text-sm font-semibold text-white">
@@ -817,7 +817,7 @@ export default function VoiceScreen() {
             </TouchableOpacity>
           </View>
 
-          <Text className="mt-3 text-xs text-slate-500">
+          <Text className="mt-3 text-xs text-ink-subtle">
             Translate and Summarize send this text to our server. Speaking it aloud stays on your
             phone.
           </Text>
@@ -828,8 +828,8 @@ export default function VoiceScreen() {
               onPress={undoLastChange}
               accessibilityRole="button"
               accessibilityLabel="Undo the last change to the text"
-              className="mt-3 min-h-[44px] items-center justify-center rounded-xl border border-slate-300 bg-white">
-              <Text className="text-sm font-semibold text-slate-700">Undo</Text>
+              className="mt-3 min-h-[44px] items-center justify-center rounded-xl border border-edge bg-surface">
+              <Text className="text-sm font-semibold text-ink-muted">Undo</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -842,26 +842,26 @@ export default function VoiceScreen() {
         transparent={true}
         onRequestClose={() => setShowAIModal(false)}>
         <View className="flex-1 items-center justify-center bg-black/50 px-5">
-          <View className="max-h-[85%] w-full max-w-md rounded-3xl bg-white p-6">
+          <View className="max-h-[85%] w-full max-w-md rounded-3xl bg-surface p-6">
             <View className="mb-6 flex-row items-center">
-              <View className="h-10 w-10 items-center justify-center rounded-xl bg-indigo-100">
-                <Brain size={20} color="#4F46E5" />
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-accent/10">
+                <Brain size={20} color={palette.accent} />
               </View>
-              <Text className="ml-3 flex-1 text-xl font-bold text-slate-800">Voice settings</Text>
+              <Text className="ml-3 flex-1 text-xl font-bold text-ink">Voice settings</Text>
               <TouchableOpacity
                 testID="voice-modal-close"
                 accessibilityRole="button"
                 accessibilityLabel="Close voice settings"
                 onPress={() => setShowAIModal(false)}
-                className="h-11 w-11 items-center justify-center rounded-full bg-slate-100">
-                <Text className="font-bold text-slate-600">✕</Text>
+                className="h-11 w-11 items-center justify-center rounded-full bg-raised">
+                <Text className="font-bold text-ink-muted">✕</Text>
               </TouchableOpacity>
             </View>
 
             {/* flexShrink, not flex-1: inside a height-limited parent a flex-1 scroll area collapses to nothing */}
             <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
               {/* Voice Presets */}
-              <Text className="mb-4 text-lg font-bold text-slate-800">Voice Presets</Text>
+              <Text className="mb-4 text-lg font-bold text-ink">Voice Presets</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-6">
                 <View className="flex-row gap-3">
                   {AI_FEATURES.VOICE_CLONES.map((voice) => (
@@ -870,23 +870,23 @@ export default function VoiceScreen() {
                       onPress={() => applyVoiceClone(voice)}
                       className={`min-w-[100px] items-center rounded-2xl border-2 p-4 ${
                         selectedVoice.id === voice.id
-                          ? 'border-indigo-500 bg-indigo-50'
-                          : 'border-slate-200 bg-slate-50'
+                          ? 'border-action bg-accent/10'
+                          : 'border-edge bg-field'
                       }`}>
                       <Text className="mb-2 text-2xl">{voice.icon}</Text>
-                      <Text className="text-center text-sm font-semibold text-slate-800">
+                      <Text className="text-center text-sm font-semibold text-ink">
                         {voice.name}
                       </Text>
-                      <Text className="mt-1 text-center text-xs text-slate-500">{voice.desc}</Text>
+                      <Text className="mt-1 text-center text-xs text-ink-subtle">{voice.desc}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
               </ScrollView>
 
               {/* Translation Section */}
-              <Text className="mb-4 text-lg font-bold text-slate-800">Translation</Text>
-              <View className="mb-6 rounded-2xl border border-blue-100 bg-blue-50 p-4">
-                <Text className="mb-3 text-sm text-slate-600">
+              <Text className="mb-4 text-lg font-bold text-ink">Translation</Text>
+              <View className="mb-6 rounded-2xl border border-accent/30 bg-accent/10 p-4">
+                <Text className="mb-3 text-sm text-ink-muted">
                   Select a language to translate your text
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -900,13 +900,13 @@ export default function VoiceScreen() {
                         accessibilityState={{ selected: selectedLanguage.code === lang.code }}
                         className={`min-h-[44px] flex-row items-center rounded-full px-4 py-2.5 ${
                           selectedLanguage.code === lang.code
-                            ? 'bg-indigo-500'
-                            : 'border border-slate-200 bg-white'
+                            ? 'bg-action'
+                            : 'border border-edge bg-surface'
                         } ${!text.trim() || isTranslating ? 'opacity-50' : ''}`}>
                         <Text className="mr-2 text-base">{lang.flag}</Text>
                         <Text
                           className={`text-sm font-semibold ${
-                            selectedLanguage.code === lang.code ? 'text-white' : 'text-slate-700'
+                            selectedLanguage.code === lang.code ? 'text-white' : 'text-ink-muted'
                           }`}>
                           {lang.name}
                         </Text>
@@ -919,7 +919,7 @@ export default function VoiceScreen() {
                     testID="voice-modal-error"
                     accessibilityRole="alert"
                     accessibilityLiveRegion="polite"
-                    className="mt-3 text-center text-sm font-semibold text-red-700">
+                    className="mt-3 text-center text-sm font-semibold text-danger">
                     {processFailure.message}
                   </Text>
                 ) : null}
@@ -928,27 +928,27 @@ export default function VoiceScreen() {
                     testID="voice-modal-result"
                     accessibilityRole="alert"
                     accessibilityLiveRegion="polite"
-                    className="mt-3 text-center text-sm font-semibold text-indigo-700">
+                    className="mt-3 text-center text-sm font-semibold text-accent">
                     {resultNote}
                   </Text>
                 ) : null}
                 {isTranslating && (
                   <View className="mt-3 flex-row items-center justify-center py-2">
-                    <ActivityIndicator size="small" color="#4F46E5" />
-                    <Text className="ml-2 text-sm font-medium text-indigo-600">Translating...</Text>
+                    <ActivityIndicator size="small" color={palette.accent} />
+                    <Text className="ml-2 text-sm font-medium text-accent">Translating...</Text>
                   </View>
                 )}
               </View>
 
               {/* Voice Controls */}
-              <Text className="mb-4 text-lg font-bold text-slate-800">Voice Controls</Text>
-              <View className="mb-6 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <Text className="mb-4 text-lg font-bold text-ink">Voice Controls</Text>
+              <View className="mb-6 rounded-2xl border border-edge bg-field p-4">
                 <View className="mb-4">
                   <View className="mb-3 flex-row justify-between">
-                    <Text className="text-sm font-medium text-slate-600">
+                    <Text className="text-sm font-medium text-ink-muted">
                       Speed: {speechRate.toFixed(1)}x
                     </Text>
-                    <Text className="text-sm font-semibold text-indigo-600">
+                    <Text className="text-sm font-semibold text-accent">
                       {speechRate < 0.8 ? 'Slower' : speechRate > 1.0 ? 'Faster' : 'Normal'}
                     </Text>
                   </View>
@@ -958,11 +958,11 @@ export default function VoiceScreen() {
                         key={rate}
                         onPress={() => setSpeechRate(rate)}
                         className={`flex-1 items-center rounded-xl py-2 ${
-                          speechRate === rate ? 'bg-indigo-500' : 'border border-slate-200 bg-white'
+                          speechRate === rate ? 'bg-action' : 'border border-edge bg-surface'
                         }`}>
                         <Text
                           className={`text-xs font-medium ${
-                            speechRate === rate ? 'text-white' : 'text-slate-600'
+                            speechRate === rate ? 'text-white' : 'text-ink-muted'
                           }`}>
                           {rate}x
                         </Text>
@@ -973,10 +973,10 @@ export default function VoiceScreen() {
 
                 <View>
                   <View className="mb-3 flex-row justify-between">
-                    <Text className="text-sm font-medium text-slate-600">
+                    <Text className="text-sm font-medium text-ink-muted">
                       Pitch: {speechPitch.toFixed(1)}
                     </Text>
-                    <Text className="text-sm font-semibold text-indigo-600">
+                    <Text className="text-sm font-semibold text-accent">
                       {speechPitch < 0.9 ? 'Lower' : speechPitch > 1.1 ? 'Higher' : 'Normal'}
                     </Text>
                   </View>
@@ -986,13 +986,11 @@ export default function VoiceScreen() {
                         key={pitch}
                         onPress={() => setSpeechPitch(pitch)}
                         className={`flex-1 items-center rounded-xl py-2 ${
-                          speechPitch === pitch
-                            ? 'bg-indigo-500'
-                            : 'border border-slate-200 bg-white'
+                          speechPitch === pitch ? 'bg-action' : 'border border-edge bg-surface'
                         }`}>
                         <Text
                           className={`text-xs font-medium ${
-                            speechPitch === pitch ? 'text-white' : 'text-slate-600'
+                            speechPitch === pitch ? 'text-white' : 'text-ink-muted'
                           }`}>
                           {pitch}
                         </Text>
@@ -1005,7 +1003,7 @@ export default function VoiceScreen() {
 
             <TouchableOpacity
               onPress={() => setShowAIModal(false)}
-              className="mt-4 rounded-xl bg-indigo-500 py-4 shadow-lg shadow-indigo-500/30">
+              className="mt-4 rounded-xl bg-action py-4">
               <Text className="text-center text-base font-semibold text-white">Apply Settings</Text>
             </TouchableOpacity>
           </View>

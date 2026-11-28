@@ -9,11 +9,7 @@ interface CardProps {
 
 export function Card({ children, className = '' }: CardProps) {
   return (
-    <View
-      className={cn(
-        'rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800',
-        className
-      )}>
+    <View className={cn('rounded-2xl border border-edge bg-surface p-6', className)}>
       {children}
     </View>
   );

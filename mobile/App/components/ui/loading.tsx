@@ -1,5 +1,7 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { useAppTheme } from '../../hooks/use-app-theme';
+import { cn } from '../../utils/formatters';
 
 interface LoadingProps {
   size?: 'small' | 'large';
@@ -8,26 +10,12 @@ interface LoadingProps {
 }
 
 export function Loading({ size = 'large', message, fullScreen = false }: LoadingProps) {
+  const { palette } = useAppTheme();
+
   return (
-    <View style={[styles.container, fullScreen && styles.fullScreen]}>
-      <ActivityIndicator size={size} color="#007AFF" />
-      {message && <Text style={styles.message}>{message}</Text>}
+    <View className={cn('items-center justify-center p-5', fullScreen ? 'flex-1 bg-page' : '')}>
+      <ActivityIndicator size={size} color={palette.accent} />
+      {message && <Text className="mt-3 text-sm text-ink-muted">{message}</Text>}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  fullScreen: {
-    flex: 1,
-  },
-  message: {
-    marginTop: 10,
-    fontSize: 14,
-    color: '#666',
-  },
-});

@@ -1,6 +1,8 @@
 import React from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, TouchableOpacityProps } from 'react-native';
+import { useAppTheme } from '../../hooks/use-app-theme';
 import { cn } from '../../libs/utils';
+import { GradientFill } from '../brand/gradient-fill';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;
@@ -8,36 +10,40 @@ interface ButtonProps extends TouchableOpacityProps {
   loading?: boolean;
 }
 
+const VARIANT_CLASSES = {
+  default: '',
+  // A fixed red in both themes: the themed danger colour is too light behind white text.
+  destructive: 'bg-red-600 active:bg-red-700',
+  outline: 'border border-edge bg-transparent active:bg-raised',
+};
+
 export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>, ButtonProps>(
   ({ title, variant = 'default', loading, className, disabled, ...props }, ref) => {
-    const baseClasses = 'px-4 py-3 rounded-lg flex-row items-center justify-center';
-
-    const variantClasses = {
-      default: 'bg-blue-500 active:bg-blue-600',
-      destructive: 'bg-red-500 active:bg-red-600',
-      outline: 'border border-gray-300 bg-transparent active:bg-gray-100',
-    };
-
-    const textClasses = {
-      default: 'text-white',
-      destructive: 'text-white',
-      outline: 'text-gray-700',
-    };
+    const { palette, gradients } = useAppTheme();
+    const isOutline = variant === 'outline';
 
     return (
       <TouchableOpacity
         ref={ref}
-        className={cn(baseClasses, variantClasses[variant], disabled && 'opacity-50', className)}
+        className={cn(
+          'min-h-[48px] flex-row items-center justify-center overflow-hidden rounded-xl px-4 py-3',
+          VARIANT_CLASSES[variant],
+          disabled && 'opacity-50',
+          className
+        )}
         disabled={disabled || loading}
         {...props}>
+        {variant === 'default' && <GradientFill colors={gradients.action} />}
         {loading && (
           <ActivityIndicator
             size="small"
-            color={variant === 'outline' ? '#374151' : '#ffffff'}
+            color={isOutline ? palette.ink : '#ffffff'}
             className="mr-2"
           />
         )}
-        <Text className={cn('text-base font-semibold', textClasses[variant])}>{title}</Text>
+        <Text className={cn('text-base font-semibold', isOutline ? 'text-ink' : 'text-white')}>
+          {title}
+        </Text>
       </TouchableOpacity>
     );
   }

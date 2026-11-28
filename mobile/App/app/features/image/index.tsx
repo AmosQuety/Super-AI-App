@@ -40,6 +40,8 @@ import {
   type GenerationFailure,
 } from '../../../libs/image-generation';
 import type { TaskRecord } from '../../../libs/tasks';
+import { useAppTheme } from '../../../hooks/use-app-theme';
+import { GradientFill } from '../../../components/brand/gradient-fill';
 
 const TASK_POLL_MS = 2000;
 
@@ -58,6 +60,7 @@ interface TaskResult {
 }
 
 export default function ImageScreen() {
+  const { palette, gradients } = useAppTheme();
   const { taskId: taskIdParam } = useLocalSearchParams<{ taskId?: string }>();
   const taskId = Array.isArray(taskIdParam) ? taskIdParam[0] : taskIdParam;
 
@@ -207,7 +210,7 @@ export default function ImageScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-gray-50"
+      className="flex-1 bg-page"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
@@ -216,28 +219,28 @@ export default function ImageScreen() {
           <View
             testID="image-service-unavailable"
             accessibilityRole="alert"
-            className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3">
-            <Text className="text-sm text-amber-900">
+            className="mb-4 rounded-xl border border-tint-amber/40 bg-tint-amber/10 p-3">
+            <Text className="text-sm text-tint-amber">
               Image creation is not available right now. Please try again later.
             </Text>
           </View>
         ) : null}
 
-        <Text className="mb-2 text-sm font-medium text-gray-700">Describe the image</Text>
+        <Text className="mb-2 text-sm font-medium text-ink-muted">Describe the image</Text>
         <TextInput
           testID="image-prompt"
           accessibilityLabel="Describe the image"
-          className="min-h-[96px] rounded-2xl border border-gray-200 bg-white px-4 py-3 text-base text-gray-900"
+          className="min-h-[96px] rounded-2xl border border-edge bg-surface px-4 py-3 text-base text-ink"
           style={{ textAlignVertical: 'top' }}
           placeholder="A red fox in a snowy forest, soft morning light"
-          placeholderTextColor="#6b7280"
+          placeholderTextColor={palette.inkSubtle}
           value={prompt}
           onChangeText={setPrompt}
           multiline
           maxLength={MAX_PROMPT_LENGTH}
           editable={!isGenerating}
         />
-        <Text className="mb-4 mt-1 text-right text-xs text-gray-600">
+        <Text className="mb-4 mt-1 text-right text-xs text-ink-muted">
           {prompt.length}/{MAX_PROMPT_LENGTH}
         </Text>
 
@@ -248,9 +251,10 @@ export default function ImageScreen() {
           accessibilityRole="button"
           accessibilityLabel="Create images"
           accessibilityState={{ disabled: generateDisabled, busy: isGenerating }}
-          className={`min-h-[48px] flex-row items-center justify-center rounded-2xl px-6 ${
-            generateDisabled ? 'bg-gray-300' : 'bg-purple-600'
+          className={`min-h-[48px] flex-row items-center justify-center overflow-hidden rounded-2xl px-6 ${
+            generateDisabled ? 'opacity-50' : ''
           }`}>
+          <GradientFill colors={gradients.action} />
           {isGenerating ? (
             <ActivityIndicator color="white" />
           ) : (
@@ -267,12 +271,12 @@ export default function ImageScreen() {
             accessible
             accessibilityRole="progressbar"
             accessibilityLabel="Creating four images. This can take up to a minute."
-            className="mt-6 items-center rounded-2xl border border-gray-200 bg-white p-6">
-            <ActivityIndicator size="large" color="#7c3aed" />
-            <Text className="mt-3 text-center text-base font-semibold text-gray-800">
+            className="mt-6 items-center rounded-2xl border border-edge bg-surface p-6">
+            <ActivityIndicator size="large" color={palette.accent} />
+            <Text className="mt-3 text-center text-base font-semibold text-ink">
               Creating four images
             </Text>
-            <Text className="mt-1 text-center text-sm text-gray-600">
+            <Text className="mt-1 text-center text-sm text-ink-muted">
               This can take up to a minute. You can leave this screen: the result will be in AI
               tasks.
             </Text>
@@ -283,8 +287,8 @@ export default function ImageScreen() {
           <View
             testID="image-error"
             accessibilityRole="alert"
-            className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4">
-            <Text className="text-sm text-red-800">{failure.message}</Text>
+            className="mt-6 rounded-2xl border border-danger/40 bg-danger/10 p-4">
+            <Text className="text-sm text-danger">{failure.message}</Text>
             {failure.canRetry && canGenerate(prompt) ? (
               <TouchableOpacity
                 testID="image-retry"
@@ -293,20 +297,20 @@ export default function ImageScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Try creating the images again"
                 className="mt-2 min-h-[44px] justify-center">
-                <Text className="text-sm font-semibold text-red-800">Try again</Text>
+                <Text className="text-sm font-semibold text-danger">Try again</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         ) : null}
 
         {restore === 'completed' && images.length === 0 && !isGenerating ? (
-          <Text testID="image-task-empty" className="mt-6 text-center text-base text-gray-700">
+          <Text testID="image-task-empty" className="mt-6 text-center text-base text-ink-muted">
             This task has no images to show.
           </Text>
         ) : null}
 
         {taskMissing ? (
-          <Text testID="image-task-missing" className="mt-6 text-center text-base text-gray-700">
+          <Text testID="image-task-missing" className="mt-6 text-center text-base text-ink-muted">
             This task could not be found.
           </Text>
         ) : null}
@@ -322,7 +326,7 @@ export default function ImageScreen() {
                   accessibilityLabel={`Image ${index + 1} of ${images.length}. Tap to enlarge`}>
                   <Image
                     source={{ uri: source }}
-                    className="aspect-square w-full rounded-2xl bg-gray-200"
+                    className="aspect-square w-full rounded-2xl bg-raised"
                     resizeMode="cover"
                   />
                 </TouchableOpacity>
@@ -331,17 +335,17 @@ export default function ImageScreen() {
                   disabled={savingIndex !== null}
                   accessibilityRole="button"
                   accessibilityLabel={`Save image ${index + 1}`}
-                  className="mt-2 min-h-[44px] flex-row items-center justify-center rounded-xl border border-gray-200 bg-white">
+                  className="mt-2 min-h-[44px] flex-row items-center justify-center rounded-xl border border-edge bg-surface">
                   {savingIndex === index ? (
-                    <ActivityIndicator size="small" color="#7c3aed" />
+                    <ActivityIndicator size="small" color={palette.accent} />
                   ) : (
                     <Ionicons
                       name={savedIndexes.has(index) ? 'checkmark-circle' : 'download-outline'}
                       size={18}
-                      color={savedIndexes.has(index) ? '#15803d' : '#374151'}
+                      color={savedIndexes.has(index) ? palette.success : palette.ink}
                     />
                   )}
-                  <Text className="ml-2 text-sm font-semibold text-gray-800">
+                  <Text className="ml-2 text-sm font-semibold text-ink">
                     {savedIndexes.has(index) ? 'Saved' : 'Save'}
                   </Text>
                 </TouchableOpacity>
@@ -369,8 +373,8 @@ export default function ImageScreen() {
             onPress={() => setEnlarged(null)}
             accessibilityRole="button"
             accessibilityLabel="Close"
-            className="mt-6 min-h-[48px] items-center justify-center rounded-2xl bg-white px-8">
-            <Text className="text-base font-semibold text-gray-900">Close</Text>
+            className="mt-6 min-h-[48px] items-center justify-center rounded-2xl bg-action px-8">
+            <Text className="text-base font-semibold text-white">Close</Text>
           </TouchableOpacity>
         </View>
       </Modal>

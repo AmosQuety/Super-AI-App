@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, TextInput, TextInputProps, View } from 'react-native';
+import { useAppTheme } from '../../hooks/use-app-theme';
 import { cn } from '../../utils/formatters';
 
 interface InputProps extends Omit<TextInputProps, 'className' | 'style'> {
@@ -11,17 +12,19 @@ interface InputProps extends Omit<TextInputProps, 'className' | 'style'> {
 // Every TextInput prop (keyboardType, autoCapitalize, autoCorrect, onBlur, ...) reaches the
 // field; the screens rely on them, for example the email keyboard on sign-in.
 export function Input({ error, className = '', ...textInputProps }: InputProps) {
+  const { palette } = useAppTheme();
+
   return (
     <View className={className}>
       <TextInput
         className={cn(
-          'rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white',
-          error && 'border-red-500'
+          'rounded-xl border border-edge bg-field px-4 py-3 text-ink',
+          error && 'border-danger'
         )}
-        placeholderTextColor="#9CA3AF"
+        placeholderTextColor={palette.inkSubtle}
         {...textInputProps}
       />
-      {error && <Text className="mt-1 text-sm text-red-500">{error}</Text>}
+      {error && <Text className="mt-1 text-sm text-danger">{error}</Text>}
     </View>
   );
 }

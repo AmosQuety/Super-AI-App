@@ -25,6 +25,7 @@ import {
   type Preferences,
 } from '../../../libs/profile';
 import { PROFILE_DETAILS, UPDATE_PREFERENCES } from '../../../services/graphql/operations';
+import { useAppTheme } from '../../../hooks/use-app-theme';
 
 type ServerPreferences = Partial<Record<keyof Preferences, string | null>> | null;
 
@@ -40,6 +41,7 @@ const TEXT_FIELDS: {
 ];
 
 export default function AssistantSettingsScreen() {
+  const { palette } = useAppTheme();
   const { showSuccess } = useToast();
   const showSaveFailure = useSaveFailureToast();
   const isScreenFocused = useScreenFocusRef();
@@ -64,8 +66,8 @@ export default function AssistantSettingsScreen() {
 
   if (error && !draft) {
     return (
-      <View testID="settings-error" className="flex-1 items-center justify-center bg-gray-50 px-8">
-        <Text accessibilityRole="alert" className="mb-4 text-center text-base text-gray-700">
+      <View testID="settings-error" className="flex-1 items-center justify-center bg-page px-8">
+        <Text accessibilityRole="alert" className="mb-4 text-center text-base text-ink-muted">
           Could not load your settings. Check your connection and try again.
         </Text>
         <Button
@@ -86,8 +88,8 @@ export default function AssistantSettingsScreen() {
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel="Loading your settings"
-        className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="#3B82F6" />
+        className="flex-1 items-center justify-center bg-page">
+        <ActivityIndicator size="large" color={palette.accent} />
       </View>
     );
   }
@@ -113,18 +115,18 @@ export default function AssistantSettingsScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-gray-50"
+      className="flex-1 bg-page"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerClassName="p-6" keyboardShouldPersistTaps="handled">
         <Card className="p-6">
-          <Text className="mb-4 text-sm text-gray-600">
+          <Text className="mb-4 text-sm text-ink-muted">
             These settings shape how the chat assistant talks to you. They are sent to our server
             with your chat messages.
           </Text>
 
           {(Object.keys(PREFERENCE_CHOICES) as (keyof typeof PREFERENCE_CHOICES)[]).map((key) => (
             <View key={key} className="mb-5">
-              <Text className="mb-2 text-sm font-medium text-gray-700">
+              <Text className="mb-2 text-sm font-medium text-ink-muted">
                 {PREFERENCE_CHOICES[key].title}
               </Text>
               <View
@@ -142,12 +144,10 @@ export default function AssistantSettingsScreen() {
                       accessibilityState={{ checked: selected }}
                       accessibilityLabel={`${PREFERENCE_CHOICES[key].title}: ${option.label}`}
                       className={`min-h-[44px] justify-center rounded-full border px-4 ${
-                        selected ? 'border-blue-600 bg-blue-600' : 'border-gray-300 bg-white'
+                        selected ? 'border-action bg-action' : 'border-edge bg-field'
                       }`}>
                       <Text
-                        className={`text-sm font-semibold ${
-                          selected ? 'text-white' : 'text-gray-800'
-                        }`}>
+                        className={`text-sm font-semibold ${selected ? 'text-white' : 'text-ink'}`}>
                         {option.label}
                       </Text>
                     </TouchableOpacity>
@@ -159,13 +159,13 @@ export default function AssistantSettingsScreen() {
 
           {TEXT_FIELDS.map(({ key, label, hint }) => (
             <View key={key} className="mb-4">
-              <Text className="mb-2 text-sm font-medium text-gray-700">{label}</Text>
+              <Text className="mb-2 text-sm font-medium text-ink-muted">{label}</Text>
               <TextInput
                 testID={`pref-${key}`}
                 accessibilityLabel={label}
-                className="rounded-xl border border-gray-300 bg-white px-4 py-3 text-base text-gray-900"
+                className="rounded-xl border border-edge bg-surface px-4 py-3 text-base text-ink"
                 placeholder={hint}
-                placeholderTextColor="#6b7280"
+                placeholderTextColor={palette.inkSubtle}
                 value={draft[key]}
                 onChangeText={(value) => setDraft({ ...draft, [key]: value })}
                 maxLength={MAX_FREE_TEXT}
@@ -174,7 +174,7 @@ export default function AssistantSettingsScreen() {
               />
               <Text
                 accessibilityLabel={`${draft[key].length} of ${MAX_FREE_TEXT} characters`}
-                className="mt-1 text-right text-xs text-gray-600">
+                className="mt-1 text-right text-xs text-ink-muted">
                 {draft[key].length}/{MAX_FREE_TEXT}
               </Text>
             </View>

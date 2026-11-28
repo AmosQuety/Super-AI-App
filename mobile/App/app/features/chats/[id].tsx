@@ -24,6 +24,8 @@ import {
   describeSendFailure,
   type SendFailure,
 } from '../../../libs/chat-start';
+import { useAppTheme } from '../../../hooks/use-app-theme';
+import { GradientFill } from '../../../components/brand/gradient-fill';
 
 // GraphQL operations
 const GET_CHAT_HISTORY = gql`
@@ -109,6 +111,7 @@ interface ProcessedFile {
 }
 
 function ChatDetailScreen() {
+  const { palette, gradients } = useAppTheme();
   const { id, firstMessage: firstMessageParam } = useLocalSearchParams();
   const chatId = Array.isArray(id) ? id[0] : id;
   const firstMessage = Array.isArray(firstMessageParam) ? firstMessageParam[0] : firstMessageParam;
@@ -350,7 +353,7 @@ function ChatDetailScreen() {
             testID="chat-avatar-assistant"
             accessible
             accessibilityLabel="Assistant"
-            className="mr-2 mt-1 h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-blue-500">
+            className="mr-2 mt-1 h-8 w-8 items-center justify-center rounded-full bg-action">
             <Ionicons name="sparkles" size={16} color="white" />
           </View>
         )}
@@ -358,16 +361,11 @@ function ChatDetailScreen() {
         <View
           className={`max-w-[75%] rounded-2xl px-4 py-3 ${
             isUser
-              ? 'rounded-br-md bg-blue-500'
-              : 'rounded-bl-md border border-gray-200 bg-gray-100'
-          } ${isTemp ? 'opacity-70' : ''}`}
-          style={{
-            shadowColor: isUser ? '#3b82f6' : '#000',
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: isUser ? 0.2 : 0.05,
-            shadowRadius: 2,
-            elevation: 1,
-          }}>
+              ? 'overflow-hidden rounded-br-md bg-action'
+              : 'rounded-bl-md border border-edge bg-surface'
+          } ${isTemp ? 'opacity-70' : ''}`}>
+          {isUser && <GradientFill colors={gradients.action} direction="diagonal" />}
+
           {/* Image if present */}
           {item.imageUrl && (
             <Image
@@ -385,12 +383,16 @@ function ChatDetailScreen() {
           {item.fileName && !item.imageUrl && (
             <View
               className={`mb-2 flex-row items-center rounded-lg p-2 ${
-                isUser ? 'bg-blue-400/30' : 'bg-gray-200'
+                isUser ? 'bg-white/20' : 'bg-raised'
               }`}>
-              <Ionicons name="document-attach" size={14} color={isUser ? '#dbeafe' : '#6b7280'} />
+              <Ionicons
+                name="document-attach"
+                size={14}
+                color={isUser ? 'white' : palette.inkSubtle}
+              />
               <Text
                 className={`ml-2 flex-1 text-xs font-medium ${
-                  isUser ? 'text-blue-50' : 'text-gray-700'
+                  isUser ? 'text-white' : 'text-ink-muted'
                 }`}
                 numberOfLines={1}>
                 {item.fileName}
@@ -401,7 +403,7 @@ function ChatDetailScreen() {
           {/* Message content */}
           {item.content && (
             <Text
-              className={`text-[15px] leading-5 ${isUser ? 'text-white' : 'text-gray-800'}`}
+              className={`text-[15px] leading-5 ${isUser ? 'text-white' : 'text-ink'}`}
               style={{ fontFamily: Platform.OS === 'ios' ? 'System' : 'Roboto' }}>
               {item.content}
             </Text>
@@ -409,7 +411,7 @@ function ChatDetailScreen() {
 
           {/* Timestamp */}
           <View className="mt-1 flex-row items-center justify-end">
-            <Text className={`text-[11px] ${isUser ? 'text-blue-100' : 'text-gray-500'}`}>
+            <Text className={`text-[11px] ${isUser ? 'text-white/80' : 'text-ink-subtle'}`}>
               {new Date(item.createdAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -419,13 +421,13 @@ function ChatDetailScreen() {
             {isTemp && (
               <ActivityIndicator
                 size="small"
-                color={isUser ? '#93c5fd' : '#6b7280'}
+                color={isUser ? 'white' : palette.inkSubtle}
                 className="ml-2"
               />
             )}
 
             {isUser && !isTemp && (
-              <Ionicons name="checkmark-done" size={14} color="#bfdbfe" style={{ marginLeft: 4 }} />
+              <Ionicons name="checkmark-done" size={14} color="white" style={{ marginLeft: 4 }} />
             )}
           </View>
         </View>
@@ -436,7 +438,7 @@ function ChatDetailScreen() {
             testID="chat-avatar-user"
             accessible
             accessibilityLabel="You"
-            className="ml-2 mt-1 h-8 w-8 items-center justify-center rounded-full bg-blue-500">
+            className="ml-2 mt-1 h-8 w-8 items-center justify-center rounded-full bg-action">
             <Ionicons name="person" size={16} color="white" />
           </View>
         )}
@@ -446,7 +448,7 @@ function ChatDetailScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-gray-50"
+      className="flex-1 bg-page"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
       {/* Messages List */}
@@ -475,12 +477,12 @@ function ChatDetailScreen() {
               accessible
               accessibilityLabel="Assistant is thinking"
               className="mx-4 my-2 flex-row items-center">
-              <View className="mr-2 h-8 w-8 items-center justify-center rounded-full bg-purple-500">
+              <View className="mr-2 h-8 w-8 items-center justify-center rounded-full bg-action">
                 <Ionicons name="sparkles" size={16} color="white" />
               </View>
-              <View className="flex-row items-center rounded-2xl rounded-bl-md border border-gray-200 bg-gray-100 px-4 py-3">
-                <ActivityIndicator size="small" color="#6b7280" />
-                <Text className="ml-2 text-sm text-gray-500">Thinking…</Text>
+              <View className="flex-row items-center rounded-2xl rounded-bl-md border border-edge bg-raised px-4 py-3">
+                <ActivityIndicator size="small" color={palette.inkSubtle} />
+                <Text className="ml-2 text-sm text-ink-subtle">Thinking…</Text>
               </View>
             </View>
           ) : null
@@ -488,23 +490,15 @@ function ChatDetailScreen() {
         ListEmptyComponent={
           isSending ? null : (
             <View className="flex-1 items-center justify-center py-20">
-              <View
-                className="mb-4 rounded-full bg-white p-6"
-                style={{
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.1,
-                  shadowRadius: 8,
-                  elevation: 3,
-                }}>
-                <Ionicons name="chatbubbles-outline" size={48} color="#9ca3af" />
+              <View className="mb-4 rounded-full bg-surface p-6">
+                <Ionicons name="chatbubbles-outline" size={48} color={palette.inkSubtle} />
               </View>
               {loadFailure ? (
                 <>
                   <Text
                     testID="chat-load-error"
                     accessibilityRole="alert"
-                    className="px-8 text-center text-lg font-semibold text-gray-600">
+                    className="px-8 text-center text-lg font-semibold text-ink-muted">
                     {loadFailure.message}
                   </Text>
                   {loadFailure.canRetry ? (
@@ -515,17 +509,17 @@ function ChatDetailScreen() {
                       onPress={() => {
                         refetch().catch(() => undefined);
                       }}
-                      className="mt-4 min-h-[44px] items-center justify-center rounded-2xl bg-blue-500 px-8">
+                      className="mt-4 min-h-[44px] items-center justify-center rounded-2xl bg-action px-8">
                       <Text className="font-semibold text-white">Try again</Text>
                     </TouchableOpacity>
                   ) : null}
                 </>
               ) : (
                 <>
-                  <Text className="text-center text-lg font-semibold text-gray-400">
+                  <Text className="text-center text-lg font-semibold text-ink-subtle">
                     No messages yet
                   </Text>
-                  <Text className="mt-2 text-center text-sm text-gray-400">
+                  <Text className="mt-2 text-center text-sm text-ink-subtle">
                     Start the conversation with AI!
                   </Text>
                 </>
@@ -540,9 +534,9 @@ function ChatDetailScreen() {
         <View
           testID="chat-send-error"
           accessibilityRole="alert"
-          className="mx-4 mb-2 flex-row items-center rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
-          <Ionicons name="alert-circle" size={20} color="#ef4444" />
-          <Text className="ml-2 flex-1 text-sm text-red-700">{failedSend.failure.message}</Text>
+          className="mx-4 mb-2 flex-row items-center rounded-2xl border border-danger/40 bg-danger/10 px-4 py-3">
+          <Ionicons name="alert-circle" size={20} color={palette.danger} />
+          <Text className="ml-2 flex-1 text-sm text-danger">{failedSend.failure.message}</Text>
           {failedSend.failure.canRetry ? (
             <TouchableOpacity
               testID="chat-retry"
@@ -551,7 +545,7 @@ function ChatDetailScreen() {
               onPress={retryFailedSend}
               disabled={isSending}
               className="ml-2 min-h-[44px] justify-center px-2">
-              <Text className="text-sm font-semibold text-red-700">Retry</Text>
+              <Text className="text-sm font-semibold text-danger">Retry</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
@@ -559,7 +553,7 @@ function ChatDetailScreen() {
               accessibilityLabel="Dismiss"
               onPress={() => setFailedSend(null)}
               className="ml-2 min-h-[44px] justify-center px-2">
-              <Text className="text-sm font-semibold text-red-700">Dismiss</Text>
+              <Text className="text-sm font-semibold text-danger">Dismiss</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -567,25 +561,17 @@ function ChatDetailScreen() {
 
       {/* File Attachment Preview */}
       {attachedFile && (
-        <View
-          className="mx-4 mb-2 rounded-2xl bg-white shadow-md"
-          style={{
-            shadowColor: '#10b981',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.15,
-            shadowRadius: 8,
-            elevation: 4,
-          }}>
+        <View className="mx-4 mb-2 rounded-2xl border border-edge bg-surface">
           {/* Success indicator */}
           <View className="flex-row items-center px-4 pb-2 pt-3">
-            <View className="mr-2 h-2 w-2 rounded-full bg-green-500" />
-            <Text className="text-xs font-semibold text-green-600">Ready to send</Text>
+            <View className="mr-2 h-2 w-2 rounded-full bg-success" />
+            <Text className="text-xs font-semibold text-success">Ready to send</Text>
           </View>
 
           {/* File card */}
           <View className="flex-row items-center px-4 pb-3">
             {/* File icon */}
-            <View className="mr-3 rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 p-3">
+            <View className="mr-3 rounded-xl bg-success/10 p-3">
               <Ionicons
                 name={
                   attachedFile.type.startsWith('image/')
@@ -595,16 +581,16 @@ function ChatDetailScreen() {
                       : 'document'
                 }
                 size={24}
-                color="#10b981"
+                color={palette.success}
               />
             </View>
 
             {/* File info */}
             <View className="flex-1">
-              <Text className="text-sm font-semibold text-gray-900" numberOfLines={1}>
+              <Text className="text-sm font-semibold text-ink" numberOfLines={1}>
                 {attachedFile.name}
               </Text>
-              <Text className="mt-0.5 text-xs text-gray-500">
+              <Text className="mt-0.5 text-xs text-ink-subtle">
                 {attachedFile.type.split('/')[1].toUpperCase()} •{' '}
                 {(attachedFile.size / 1024).toFixed(1)} KB
               </Text>
@@ -614,9 +600,9 @@ function ChatDetailScreen() {
             <TouchableOpacity
               onPress={removeAttachedFile}
               disabled={isSending}
-              className="ml-2 rounded-full bg-red-50 p-2"
+              className="ml-2 rounded-full bg-danger/10 p-2"
               activeOpacity={0.7}>
-              <Ionicons name="close" size={18} color="#ef4444" />
+              <Ionicons name="close" size={18} color={palette.danger} />
             </TouchableOpacity>
           </View>
         </View>
@@ -624,15 +610,7 @@ function ChatDetailScreen() {
 
       {/* Input Area - FIXED FOR KEYBOARD. Not shown for a chat that no longer exists. */}
       {chatIsGone ? null : (
-        <View
-          className="mb-12 border-t border-gray-200 bg-white px-4 py-3"
-          style={{
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: -2 },
-            shadowOpacity: 0.05,
-            shadowRadius: 8,
-            elevation: 8,
-          }}>
+        <View className="mb-12 border-t border-edge bg-surface px-4 py-3">
           <View className="flex-row items-end">
             {/* Attach Button */}
             <TouchableOpacity
@@ -640,10 +618,14 @@ function ChatDetailScreen() {
               disabled={isSending || isProcessingFile}
               className="mb-2 mr-2">
               {isProcessingFile ? (
-                <ActivityIndicator size="small" color="#3b82f6" />
+                <ActivityIndicator size="small" color={palette.accent} />
               ) : (
-                <View className="h-10 w-10 items-center justify-center rounded-full bg-gray-100">
-                  <Ionicons name="add" size={24} color={isSending ? '#9ca3af' : '#6b7280'} />
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-raised">
+                  <Ionicons
+                    name="add"
+                    size={24}
+                    color={isSending ? palette.inkSubtle : palette.inkMuted}
+                  />
                 </View>
               )}
             </TouchableOpacity>
@@ -651,9 +633,9 @@ function ChatDetailScreen() {
             {/* Text Input */}
             <View className="mr-2 flex-1">
               <TextInput
-                className="max-h-24 rounded-3xl bg-gray-100 px-4 py-3 text-gray-800"
+                className="max-h-24 rounded-3xl bg-raised px-4 py-3 text-ink"
                 placeholder={attachedFile ? 'Add a caption...' : 'Message AI...'}
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={palette.inkSubtle}
                 value={message}
                 onChangeText={setMessage}
                 multiline
@@ -670,16 +652,9 @@ function ChatDetailScreen() {
             <TouchableOpacity
               onPress={sendMessage}
               disabled={(!message.trim() && !attachedFile) || isSending}
-              className={`mb-2 h-10 w-10 items-center justify-center rounded-full ${
-                (message.trim() || attachedFile) && !isSending ? 'bg-blue-500' : 'bg-gray-300'
-              }`}
-              style={{
-                shadowColor: '#3b82f6',
-                shadowOffset: { width: 0, height: 2 },
-                shadowOpacity: (message.trim() || attachedFile) && !isSending ? 0.3 : 0,
-                shadowRadius: 4,
-                elevation: (message.trim() || attachedFile) && !isSending ? 4 : 0,
-              }}>
+              className={`mb-2 h-10 w-10 items-center justify-center rounded-full bg-action ${
+                (message.trim() || attachedFile) && !isSending ? '' : 'opacity-50'
+              }`}>
               {isSending ? (
                 <ActivityIndicator size="small" color="white" />
               ) : (

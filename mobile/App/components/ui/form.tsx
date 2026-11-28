@@ -18,11 +18,7 @@ export function FormField({ control, name, label, rules, className, ...props }: 
       rules={rules}
       render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => (
         <View className="mb-4">
-          {label && (
-            <Text className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-              {label}
-            </Text>
-          )}
+          {label && <Text className="mb-2 text-sm font-medium text-ink-muted">{label}</Text>}
           <Input
             onBlur={onBlur}
             onChangeText={onChange}
@@ -30,7 +26,7 @@ export function FormField({ control, name, label, rules, className, ...props }: 
             className={className}
             {...props}
           />
-          {error && <Text className="mt-1 text-xs text-red-500">{error.message}</Text>}
+          {error && <Text className="mt-1 text-xs text-danger">{error.message}</Text>}
         </View>
       )}
     />

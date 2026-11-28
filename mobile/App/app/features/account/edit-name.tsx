@@ -45,15 +45,15 @@ export default function EditNameScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-gray-50"
+      className="flex-1 bg-page"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerClassName="p-6" keyboardShouldPersistTaps="handled">
         <Card className="p-6">
-          <Text className="mb-2 text-sm font-medium text-gray-700">Name</Text>
+          <Text className="mb-2 text-sm font-medium text-ink-muted">Name</Text>
           <TextInput
             testID="edit-name-input"
             accessibilityLabel="Name"
-            className="rounded-xl border border-gray-300 bg-white px-4 py-3 text-base text-gray-900"
+            className="rounded-xl border border-edge bg-surface px-4 py-3 text-base text-ink"
             value={name}
             onChangeText={(value) => {
               setName(value);
@@ -72,7 +72,7 @@ export default function EditNameScreen() {
               <Text
                 testID="edit-name-problem"
                 accessibilityLiveRegion="polite"
-                className="flex-1 text-xs text-red-700">
+                className="flex-1 text-xs text-danger">
                 {problem}
               </Text>
             ) : (
@@ -80,11 +80,11 @@ export default function EditNameScreen() {
             )}
             <Text
               accessibilityLabel={`${name.trim().length} of ${MAX_NAME_LENGTH} characters`}
-              className="text-xs text-gray-600">
+              className="text-xs text-ink-muted">
               {name.trim().length}/{MAX_NAME_LENGTH}
             </Text>
           </View>
-          <Text className="mb-6 text-xs text-gray-600">
+          <Text className="mb-6 text-xs text-ink-muted">
             This is the name the assistant uses for you. Your email cannot be changed in the app
             yet.
           </Text>

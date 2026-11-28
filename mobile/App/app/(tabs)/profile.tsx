@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/card';
 import { Loading } from '../../components/ui/loading';
+import { ThemeToggle } from '../../components/ui/theme-toggle';
 import { useToast } from '../../components/ui/toast';
 import { useSaveFailureToast } from '../../hooks/use-account-save';
 import { useAuth } from '../../hooks/use-auth';
@@ -57,36 +58,35 @@ export default function ProfileScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-gray-50 dark:bg-gray-900">
+    <SafeAreaView edges={['top']} className="flex-1 bg-page">
       <ScrollView contentContainerClassName="p-6">
         <Card className="p-6">
-          <Text className="mb-6 text-center text-2xl font-bold text-gray-900 dark:text-white">
-            Profile
-          </Text>
+          <View className="mb-4 flex-row items-center justify-between">
+            <Text accessibilityRole="header" className="text-2xl font-bold text-ink">
+              Profile
+            </Text>
+            <ThemeToggle />
+          </View>
 
           <View className="space-y-4">
             <View>
-              <Text className="text-gray-600 dark:text-gray-400">Name</Text>
-              <Text className="text-lg text-gray-900 dark:text-white">
-                {user?.name || 'Guest User'}
-              </Text>
+              <Text className="text-ink-subtle">Name</Text>
+              <Text className="text-lg text-ink">{user?.name || 'Guest User'}</Text>
             </View>
 
             <View>
-              <Text className="text-gray-600 dark:text-gray-400">ID</Text>
-              <Text className="text-lg text-gray-900 dark:text-white">{user?.id || 'N/A'}</Text>
+              <Text className="text-ink-subtle">ID</Text>
+              <Text className="text-lg text-ink">{user?.id || 'N/A'}</Text>
             </View>
 
             <View>
-              <Text className="text-gray-600 dark:text-gray-400">Email</Text>
-              <Text className="text-lg text-gray-900 dark:text-white">
-                {user?.email || 'guest@example.com'}
-              </Text>
+              <Text className="text-ink-subtle">Email</Text>
+              <Text className="text-lg text-ink">{user?.email || 'guest@example.com'}</Text>
             </View>
 
             <View>
-              <Text className="text-gray-600 dark:text-gray-400">Member Since</Text>
-              <Text className="text-lg text-gray-900 dark:text-white">
+              <Text className="text-ink-subtle">Member Since</Text>
+              <Text className="text-lg text-ink">
                 {user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}
               </Text>
             </View>
@@ -103,9 +103,9 @@ export default function ProfileScreen() {
                 key={item.label}
                 accessible
                 accessibilityLabel={`${item.label}: ${item.value ?? 'not available'}`}
-                className="w-[47%] rounded-xl border border-gray-200 bg-gray-50 p-3">
-                <Text className="text-2xl font-bold text-gray-900">{item.value ?? '–'}</Text>
-                <Text className="text-sm text-gray-600">{item.label}</Text>
+                className="w-[47%] rounded-xl border border-edge bg-field p-3">
+                <Text className="text-2xl font-bold text-ink">{item.value ?? '–'}</Text>
+                <Text className="text-sm text-ink-subtle">{item.label}</Text>
               </View>
             ))}
           </View>
