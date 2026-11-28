@@ -1,20 +1,20 @@
 # Progress
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 ## Now
 Mobile parity is NOT finished (developer, 2026-11-28: the app must look like the web app and have its features). Web and mobile were run side by side locally on 2026-11-28: mobile is a plain light/blue UI with no Xemora branding; web is dark by default with the logo, blue-purple-pink gradients, icon cards and a light mode. Decided by the developer (2026-11-28): dark by default plus a light mode, like the web. A plan for the visual foundation was proposed and is waiting for approval; no app code changed yet.
 
 Mobile still lacks: web's look, face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push. The plan only judged slices on behaviour; its Phase 2 step "check web design tokens, shared UI kit" was not carried out.
 
-The developer chose to merge the ops work first (2026-11-28): `ops/audit-retention-and-limits` is pushed, waiting for the developer to open and merge the pull request (`gh` is not installed here). Pre-push checks passed: backend `tsc`, `test:authz`, `test:tasks`, `test:ops`, `test:clients`; web `test:sw`, eslint on changed files, and `npm run build` in a clean copy with the locked Apollo 4.0.4 (the local `web/node_modules` has drifted to 4.3.5, where the build fails). No second review of the review fixes was run.
+PR #11 (`ops/audit-retention-and-limits`) was merged and deployed on 2026-11-29 (`204e3a3`, live 00:05 EAT). First log read after it: one VAPID warning, no errors, no `[audit]` failure; the live GraphQL endpoint answers. Visual foundation work started on branch `mobile-parity/theme` off `master`.
 
 ## Next
 1. Visual foundation on a new branch `mobile-parity/theme`: one palette in `mobile/App/libs/theme.ts` taken from `web/index.css`, applied with NativeWind `vars()`; `darkMode: 'class'`; theme choice kept in `expo-secure-store`; restyle `components/ui`, tab bar, sign-in and Home. Developer reviews both modes before other screens. Android already uses a DayNight theme, so no native rebuild is expected (verify on the emulator).
 2. Restyle the remaining screens, then build the missing features.
 
 Waiting from 2026-11-01 (ops branch):
-1. Developer: open and merge the pull request (https://github.com/AmosQuety/Super-AI-App/pull/new/ops/audit-retention-and-limits). This is the deploy that finally lets the service worker install, so open tabs start updating.
+1. Developer: on PR #11, dismiss the CodeQL alert at `backend/src/auth/security.ts:87` as a false positive (input is the stored bcrypt hash, used only to detect password changes); DeepSource JavaScript findings are unread. This is the deploy that finally lets the service worker install, so open tabs start updating.
 2. After the deploy, check production with the log reader (`backend/scripts/render-logs.sh logs --minutes 15 --limit 1000`): a line with `"message":"security metrics"` should appear every 5 minutes whenever something was counted (sign-in failures, refusals by operation, face limits); `[FORBIDDEN]` warnings are individual lines; no error line starting `[audit]`.
 3. Old tabs: after the deploy, each browser installs the fixed worker on its next navigation or within about 24 hours, and the old page code reloads the tab. Then the repeating `GetTask` validation errors and `myTasks` unauthenticated lines should stop. Recheck a day later.
 4. Optional but recommended: a short second independent review of `6842c68`, `eb477b6`, `bfcb919` (the fixes), because the first review blocked.
