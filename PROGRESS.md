@@ -5,7 +5,7 @@ Last updated: 2026-11-29
 ## Now
 Mobile parity is not finished (developer, 2026-11-28: the app must look like the web app and have its features). Decided: dark by default plus a light mode.
 
-Branch `mobile-parity/theme`: both steps of the restyle are committed and pushed (2026-11-29), waiting for the developer to open and merge a new pull request. PR #12 merged only the earlier notes commits. Step 1 `37088a0`, `5f9f6f0`; step 2 `dd25b10`, `b9ab4c8`, `82791e7` (sign-in and sign-up share `components/auth/auth-screen.tsx` and `password-input.tsx`; the settings flow scrolls to Save).
+The restyle was merged into `master` by the developer on 2026-11-29 (PR #13, `bd46a82`). Current branch: `mobile-parity/layouts` off `master`; a plan to match the Chat, Image and Voice layouts is waiting for approval, no code changed.
 
 Colours now match the web, but Chat, Image and Voice mostly keep their old layouts (web has gradient page headings, suggested prompts in an empty chat, richer empty states).
 
@@ -16,8 +16,8 @@ PR #11 was merged and deployed on 2026-11-29 (`204e3a3`); two production log rea
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push.
 
 ## Next
-1. Developer: open and merge the pull request (https://github.com/AmosQuety/Super-AI-App/pull/new/mobile-parity/theme).
-2. Match the Chat, Image and Voice layouts to the web (recommended next), on a new branch off `master`.
+1. Developer: approve the layout plan and decide whether the new-chat Title field is dropped (recommended, the web has none).
+2. Build in order Image, Chat, Voice; update `qa-chat-new-conversation-reply` for the new chat screen.
 3. Plan the missing features, one slice at a time.
 
 Waiting from 2026-11-01 (ops branch):
