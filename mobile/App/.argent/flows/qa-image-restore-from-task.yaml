@@ -31,7 +31,7 @@ steps:
       id: home-tasks
   - await: { visible: { id: task-row, text: "Image task, Done" }, timeout: 15000 }
   - await: { idle: true }
-  - echo: The finished image task is listed. Open it; expect the AI images screen
+  - echo: The finished image task is listed. Open it; expect the Image screen
       with its prompt and four images restored
   - tap:
       id: task-row

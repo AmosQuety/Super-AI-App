@@ -26,12 +26,12 @@ steps:
       text: Sign In
   - await: { visible: { text: Recent chats }, timeout: 20000 }
   - await: { idle: true }
-  - echo: On Home. Open Image; expect the AI images screen
+  - echo: On Home. Open Image; expect the Image screen
   - tap:
       text: "Open Image: Visual AI"
   - await: { visible: { id: image-prompt }, timeout: 15000 }
   - await: { idle: true }
-  - echo: On AI images. Focus the prompt and type a short fixed description
+  - echo: On Image. Focus the prompt and type a short fixed description
   - tap:
       id: image-prompt
   - tool: keyboard
