@@ -6,6 +6,7 @@ import client from "./src/lib/apolloClient";
 import "./index.css";
 import { ApolloProvider } from "@apollo/client/react";
 import ErrorMonitor from "./src/lib/ErrorMonitor";
+import { reloadWhenIdle } from './src/utils/updateReload';
 
 const rootElement = document.getElementById("root")!;
 // Init Sentry
@@ -28,7 +29,8 @@ if ('serviceWorker' in navigator) {
           if (installingWorker) {
             installingWorker.onstatechange = () => {
               if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                 window.location.reload();
+                 // A new version is ready; reload at a quiet moment, not in the middle of typing.
+                 reloadWhenIdle();
               }
             };
           }

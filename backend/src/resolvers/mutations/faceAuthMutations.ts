@@ -13,6 +13,7 @@ import {
   reserveFaceLogin,
 } from "../../auth/faceLoginAttempts";
 import { countSecurityEvent } from "../../utils/securityMetrics";
+import { FACE_TOOL_LIMIT_MESSAGE, faceToolAllowed } from "../../auth/faceToolLimit";
 
 const faceService = new FaceRecognitionService();
 
@@ -220,6 +221,10 @@ export const faceAuthMutations = {
     context: AppContext
   ) => {
     if (!context.user) throw new AuthenticationError("Login required");
+    if (!faceToolAllowed(context)) {
+      countSecurityEvent("face_tools.limited", { tool: "verify" });
+      return { success: false, message: FACE_TOOL_LIMIT_MESSAGE, user: null, token: null };
+    }
 
     try {
       logger.info(`🧪 Testing recognition in workspace: ${workspaceId}`);
@@ -359,6 +364,10 @@ export const faceAuthMutations = {
   },
 
   compareFaces: async (_: any, { image1, image2 }: any, context: AppContext) => {
+    if (!faceToolAllowed(context)) {
+      countSecurityEvent("face_tools.limited", { tool: "compare" });
+      return { success: false, data: null, error: FACE_TOOL_LIMIT_MESSAGE };
+    }
     const userId = context.user?.userId;
     let task: any = null;
 
@@ -398,6 +407,10 @@ export const faceAuthMutations = {
   },
 
   findFaceInCrowd: async (_: any, { target, crowd }: any, context: AppContext) => {
+    if (!faceToolAllowed(context)) {
+      countSecurityEvent("face_tools.limited", { tool: "find" });
+      return { success: false, matches: 0, processed_image: null, error: FACE_TOOL_LIMIT_MESSAGE };
+    }
     const userId = context.user?.userId;
     let task: any = null;
 

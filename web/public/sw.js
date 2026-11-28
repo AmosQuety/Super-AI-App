@@ -1,15 +1,19 @@
 const CACHE_NAME = 'xemora-v5';
+// Only files the site really serves (scripts/stamp-sw.mjs fails the build otherwise). Files are
+// stored one by one: a file that cannot be fetched must never stop a new version from installing,
+// because a version that cannot install never reaches anyone's open tabs.
 const ASSETS = [
   '/',
   '/index.html',
-  '/index.css',
-  '/animation.css',
+  '/offline.html',
 ];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.allSettled(ASSETS.map(url => cache.add(url)))
+    )
   );
 });
 
