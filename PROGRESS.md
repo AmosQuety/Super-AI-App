@@ -5,19 +5,21 @@ Last updated: 2026-11-29
 ## Now
 Mobile parity is not finished (developer, 2026-11-28: the app must look like the web app and have its features). Decided: dark by default plus a light mode.
 
-The restyle was merged into `master` by the developer on 2026-11-29 (PR #13, `bd46a82`). Current branch: `mobile-parity/layouts` off `master`; a plan to match the Chat, Image and Voice layouts is waiting for approval, no code changed.
+The restyle was merged into `master` by the developer on 2026-11-29 (PR #13, `bd46a82`).
 
-Colours now match the web, but Chat, Image and Voice mostly keep their old layouts (web has gradient page headings, suggested prompts in an empty chat, richer empty states).
+Branch `mobile-parity/layouts`: the approved layout matching is built and NOT committed, waiting for review. Image has the gradient heading, prompt card and empty state. New chat is the web-like welcome with four suggested prompts and an "Ask anything" box (Title field dropped, developer decision); an empty conversation shows the same welcome. Voice has a gradient heading, compact settings card (`components/voice/current-settings.tsx`), no repeated banner. Header titles are now "Image" and "Voice". New flow steps in `qa-chat-new-conversation-reply`.
 
-Checked: `tsc`, eslint (one old warning), prettier, `npm test`; seven flows pass (sign-in, sign-out-other-devices, name-and-settings, new chat reply, image restore, voice translate and undo, recent tasks). Seen on the emulator in dark: sign-in, sign-up, home, chat list, conversation, new chat, voice and its popup, tasks, image results, assistant settings, change password, edit name. Seen in light: sign-in, home, profile, voice, conversation, new chat. NOT seen: not-found, error boundary, image enlarged view in light. NOT run: the session-expiry flow (needs 60s tokens) and image generation (costs provider credit).
+Checked: `tsc`, eslint (one old warning), prettier, `npm test`; flows new chat reply, image restore and voice translate pass. Seen in dark and light: Image, new chat, Voice. A suggested prompt was tapped and answered. One attempt showed "No connection" while the server had saved the reply: the emulator had dropped from Wi-Fi to mobile data under heavy load; the retry on Wi-Fi worked. NOT seen: Image with results in light.
+
+Noticed, not fixed: chat replies show raw Markdown (`**`, `###`) while the web renders it; if a send fails after the server saved it, Retry sends the message again (older open item).
 
 PR #11 was merged and deployed on 2026-11-29 (`204e3a3`); two production log reads showed only the VAPID warning, no `[audit]` failure.
 
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push.
 
 ## Next
-1. Developer: approve the layout plan and decide whether the new-chat Title field is dropped (recommended, the web has none).
-2. Build in order Image, Chat, Voice; update `qa-chat-new-conversation-reply` for the new chat screen.
+1. Developer: review the layouts, then say whether to commit and push.
+2. Render Markdown in chat replies (needs a library; propose first).
 3. Plan the missing features, one slice at a time.
 
 Waiting from 2026-11-01 (ops branch):
