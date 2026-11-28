@@ -3,14 +3,14 @@
 Last updated: 2026-11-28
 
 ## Now
-Mobile parity is NOT finished (developer, 2026-11-28: the app must look like the web app and have its features). Web and mobile were run side by side locally on 2026-11-28: mobile is a plain light/blue UI with no Xemora branding; web is dark by default with the logo, blue-purple-pink gradients, icon cards and a light mode. Waiting for the developer to agree the order (visual foundation first, recommended) and whether to ship dark only or dark and light.
+Mobile parity is NOT finished (developer, 2026-11-28: the app must look like the web app and have its features). Web and mobile were run side by side locally on 2026-11-28: mobile is a plain light/blue UI with no Xemora branding; web is dark by default with the logo, blue-purple-pink gradients, icon cards and a light mode. Decided by the developer (2026-11-28): dark by default plus a light mode, like the web. A plan for the visual foundation was proposed and is waiting for approval; no app code changed yet.
 
 Mobile still lacks: web's look, face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push. The plan only judged slices on behaviour; its Phase 2 step "check web design tokens, shared UI kit" was not carried out.
 
 Separately, branch `ops/audit-retention-and-limits` is still not pushed (checked 2026-11-28 with `git ls-remote`).
 
 ## Next
-1. Visual foundation on a new branch: move the colour tokens of `web/index.css` (`:root` and `.dark`) into the mobile theme, restyle the shared components in `mobile/App/components/ui`, then sign-in and Home; compare with web screen by screen. `mobile/App/app.json` forces `userInterfaceStyle: light` (changing it needs a native rebuild); `mobile/App/constants/theme.ts` is unused template code.
+1. Visual foundation on a new branch `mobile-parity/theme`: one palette in `mobile/App/libs/theme.ts` taken from `web/index.css`, applied with NativeWind `vars()`; `darkMode: 'class'`; theme choice kept in `expo-secure-store`; restyle `components/ui`, tab bar, sign-in and Home. Developer reviews both modes before other screens. Android already uses a DayNight theme, so no native rebuild is expected (verify on the emulator).
 2. Restyle the remaining screens, then build the missing features.
 
 Waiting from 2026-11-01 (ops branch):
