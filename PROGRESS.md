@@ -7,20 +7,21 @@ Mobile parity is not finished (developer, 2026-11-28: the app must look like the
 
 The restyle was merged into `master` by the developer on 2026-11-29 (PR #13, `bd46a82`).
 
-Branch `mobile-parity/layouts`: the approved layout matching is committed (`32860f4`, `eafd3f1`, `69be55c`, `b6e716d`) and pushed (2026-11-29), waiting for the developer to open and merge a pull request. Image has the gradient heading, prompt card and empty state. New chat is the web-like welcome with four suggested prompts and an "Ask anything" box (Title field dropped, developer decision); an empty conversation shows the same welcome. Voice has a gradient heading, compact settings card (`components/voice/current-settings.tsx`), no repeated banner. Header titles are now "Image" and "Voice". New flow steps in `qa-chat-new-conversation-reply`.
+The matched Chat, Image and Voice layouts were merged into `master` on 2026-11-29 (PR #14, `dbb95f1`). Emulator network drops under heavy load can make requests fail (Android logs show Wi-Fi disconnects).
 
-Checked: `tsc`, eslint (one old warning), prettier, `npm test`; flows new chat reply, image restore and voice translate pass. Seen in dark and light: Image, new chat, Voice. A suggested prompt was tapped and answered. One attempt showed "No connection" while the server had saved the reply: Android's logs show the emulator's Wi-Fi disconnecting under heavy load (two later chat deletes failed at the same moments as disconnects); the retry on Wi-Fi worked, so this is the emulator, not the app. NOT seen: Image with results in light.
+Branch `mobile-parity/chat-formatting`: chat reply formatting is built and NOT committed, waiting for review. The web's own subset is ported without a new library: `mobile/App/libs/markdown.ts` (parser), `components/chat/formatted-text.tsx` and `code-block.tsx` (Copy uses the already installed `expo-clipboard`). Assistant replies only; `####` and deeper headings are also handled; tables, links and nesting stay plain, as on the web.
 
-Noticed, not fixed: chat replies show raw Markdown (`**`, `###`) while the web renders it; if a send fails after the server saved it, Retry sends the message again (older open item).
+Checked: `tsc`, eslint (one old warning), prettier, `npm test`, the new chat reply flow; parser tried on samples with a throwaway script (no tests added, display only). A real reply with heading, lists, bold and a Python block was seen in dark; code block in light; Copy showed "Copied".
+
+Still open: if a send fails after the server saved it, Retry sends the message again.
 
 PR #11 was merged and deployed on 2026-11-29 (`204e3a3`); two production log reads showed only the VAPID warning, no `[audit]` failure.
 
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push.
 
 ## Next
-1. Developer: open and merge the pull request (https://github.com/AmosQuety/Super-AI-App/pull/new/mobile-parity/layouts).
-2. Chat reply formatting, waiting for approval: port the web's own small renderer (`renderFormattedText` in `web/src/components/chat/Message.tsx`: headings, lists, bold, italic, inline and fenced code) to mobile with no new library.
-3. Plan the missing features, one slice at a time.
+1. Developer: review a formatted reply, then say whether to commit and push.
+2. Choose the first missing feature (suggested: security center, small and read-only; or chat document upload, which needs an upload design decision).
 
 Waiting from 2026-11-01 (ops branch):
 1. Developer: on PR #11, dismiss the CodeQL alert at `backend/src/auth/security.ts:87` as a false positive (input is the stored bcrypt hash, used only to detect password changes); DeepSource JavaScript findings are unread. This is the deploy that finally lets the service worker install, so open tabs start updating.
