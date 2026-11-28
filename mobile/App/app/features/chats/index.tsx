@@ -16,6 +16,8 @@ import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../../hooks/use-auth';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppTheme } from '../../../hooks/use-app-theme';
+import { GradientFill } from '../../../components/brand/gradient-fill';
 
 const GET_CHATS = gql`
   query GetChats($userId: ID!) {
@@ -42,6 +44,7 @@ type Chat = {
 };
 
 const ChatListScreen: React.FC = () => {
+  const { palette, gradients } = useAppTheme();
   const [refreshing, setRefreshing] = useState(false);
   const [deletingChats, setDeletingChats] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
@@ -138,32 +141,25 @@ const ChatListScreen: React.FC = () => {
       onPress={() => router.push(`/features/chats/${item.id}`)}
       onLongPress={() => handleDeleteChat(item.id)}
       disabled={deletingChats.has(item.id)}
-      className="mx-4 mb-3 rounded-2xl bg-white p-4"
-      activeOpacity={0.7}
-      style={{
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
-        elevation: 2,
-      }}>
+      className="mx-4 mb-3 rounded-2xl border border-edge bg-surface p-4"
+      activeOpacity={0.7}>
       <View className="mb-2 flex-row items-start justify-between">
         <View className="mr-3 flex-1">
-          <Text className="text-base font-semibold text-gray-900" numberOfLines={1}>
+          <Text className="text-base font-semibold text-ink" numberOfLines={1}>
             {item.title || 'New Conversation'}
           </Text>
         </View>
-        <Text className="text-xs font-medium text-gray-400">{formatDate(item.createdAt)}</Text>
+        <Text className="text-xs font-medium text-ink-subtle">{formatDate(item.createdAt)}</Text>
       </View>
 
       <View className="flex-row items-center">
-        <Text className="flex-1 text-sm text-gray-500" numberOfLines={2}>
+        <Text className="flex-1 text-sm text-ink-subtle" numberOfLines={2}>
           Created {formatDate(item.createdAt)}
         </Text>
         {deletingChats.has(item.id) ? (
-          <ActivityIndicator size="small" color="#3B82F6" className="ml-2" />
+          <ActivityIndicator size="small" color={palette.accent} className="ml-2" />
         ) : (
-          <Ionicons name="chevron-forward" size={16} color="#9ca3af" />
+          <Ionicons name="chevron-forward" size={16} color={palette.inkSubtle} />
         )}
       </View>
     </TouchableOpacity>
@@ -171,44 +167,27 @@ const ChatListScreen: React.FC = () => {
 
   if (authLoading) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-gray-50">
-        <ActivityIndicator size="large" color="#3B82F6" />
-        <Text className="mt-4 font-medium text-gray-500">Loading...</Text>
+      <SafeAreaView className="flex-1 items-center justify-center bg-page">
+        <ActivityIndicator size="large" color={palette.accent} />
+        <Text className="mt-4 font-medium text-ink-subtle">Loading...</Text>
       </SafeAreaView>
     );
   }
 
   if (!user) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-gray-50 px-6">
-        <View
-          className="items-center rounded-3xl bg-white p-8"
-          style={{
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.1,
-            shadowRadius: 12,
-            elevation: 5,
-          }}>
-          <View className="mb-6 rounded-full bg-blue-50 p-6">
-            <Ionicons name="lock-closed-outline" size={48} color="#3b82f6" />
+      <SafeAreaView className="flex-1 items-center justify-center bg-page px-6">
+        <View className="items-center rounded-3xl bg-surface p-8">
+          <View className="mb-6 rounded-full bg-accent/10 p-6">
+            <Ionicons name="lock-closed-outline" size={48} color={palette.accent} />
           </View>
-          <Text className="mb-2 text-center text-2xl font-bold text-gray-900">
-            Sign In Required
-          </Text>
-          <Text className="mb-6 text-center text-base text-gray-500">
+          <Text className="mb-2 text-center text-2xl font-bold text-ink">Sign In Required</Text>
+          <Text className="mb-6 text-center text-base text-ink-subtle">
             Please sign in to view and manage your conversations
           </Text>
           <TouchableOpacity
-            className="w-full rounded-2xl bg-blue-500 px-8 py-4"
-            onPress={() => router.push('/auth/sign-in')}
-            style={{
-              shadowColor: '#3b82f6',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.3,
-              shadowRadius: 8,
-              elevation: 4,
-            }}>
+            className="w-full rounded-2xl bg-action px-8 py-4"
+            onPress={() => router.push('/auth/sign-in')}>
             <Text className="text-center text-base font-bold text-white">Sign In</Text>
           </TouchableOpacity>
         </View>
@@ -218,13 +197,13 @@ const ChatListScreen: React.FC = () => {
 
   if (loading && !refreshing && chats.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-gray-50">
-        <View className="border-b border-gray-100 bg-white px-6 py-6">
-          <Text className="text-3xl font-bold text-gray-900">Chats</Text>
+      <SafeAreaView className="flex-1 bg-page">
+        <View className="border-b border-edge bg-surface px-6 py-6">
+          <Text className="text-3xl font-bold text-ink">Chats</Text>
         </View>
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#3B82F6" />
-          <Text className="mt-4 font-medium text-gray-500">Loading conversations...</Text>
+          <ActivityIndicator size="large" color={palette.accent} />
+          <Text className="mt-4 font-medium text-ink-subtle">Loading conversations...</Text>
         </View>
       </SafeAreaView>
     );
@@ -232,28 +211,18 @@ const ChatListScreen: React.FC = () => {
 
   if (error && chats.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-gray-50">
-        <View className="border-b border-gray-100 bg-white px-6 py-6">
-          <Text className="text-3xl font-bold text-gray-900">Chats</Text>
+      <SafeAreaView className="flex-1 bg-page">
+        <View className="border-b border-edge bg-surface px-6 py-6">
+          <Text className="text-3xl font-bold text-ink">Chats</Text>
         </View>
         <View className="flex-1 items-center justify-center px-6">
-          <View
-            className="items-center rounded-3xl bg-white p-8"
-            style={{
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.1,
-              shadowRadius: 12,
-              elevation: 5,
-            }}>
-            <View className="mb-4 rounded-full bg-red-50 p-6">
-              <Ionicons name="alert-circle-outline" size={48} color="#ef4444" />
+          <View className="items-center rounded-3xl bg-surface p-8">
+            <View className="mb-4 rounded-full bg-danger/10 p-6">
+              <Ionicons name="alert-circle-outline" size={48} color={palette.danger} />
             </View>
-            <Text className="mb-2 text-center text-xl font-bold text-red-500">
-              Connection Error
-            </Text>
-            <Text className="mb-6 text-center text-sm text-gray-500">{error.message}</Text>
-            <TouchableOpacity className="rounded-2xl bg-blue-500 px-8 py-3" onPress={onRefresh}>
+            <Text className="mb-2 text-center text-xl font-bold text-danger">Connection Error</Text>
+            <Text className="mb-6 text-center text-sm text-ink-subtle">{error.message}</Text>
+            <TouchableOpacity className="rounded-2xl bg-action px-8 py-3" onPress={onRefresh}>
               <Text className="font-semibold text-white">Try Again</Text>
             </TouchableOpacity>
           </View>
@@ -263,33 +232,25 @@ const ChatListScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-page">
       {/* Header with Search */}
-      <View className="border-b border-gray-100 bg-white px-6 py-4">
-        <Text className="mb-4 text-3xl font-bold text-gray-900">Chats</Text>
+      <View className="border-b border-edge bg-surface px-6 py-4">
+        <Text className="mb-4 text-3xl font-bold text-ink">Chats</Text>
 
         {/* Search Bar */}
-        <View
-          className="flex-row items-center rounded-2xl bg-gray-100 px-4 py-3"
-          style={{
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 1 },
-            shadowOpacity: 0.05,
-            shadowRadius: 2,
-            elevation: 1,
-          }}>
-          <Ionicons name="search" size={20} color="#9ca3af" />
+        <View className="flex-row items-center rounded-2xl bg-raised px-4 py-3">
+          <Ionicons name="search" size={20} color={palette.inkSubtle} />
           <TextInput
-            className="ml-3 flex-1 text-base text-gray-800"
+            className="ml-3 flex-1 text-base text-ink"
             placeholder="Search conversations..."
-            placeholderTextColor="#9ca3af"
+            placeholderTextColor={palette.inkSubtle}
             value={searchQuery}
             onChangeText={setSearchQuery}
             clearButtonMode="while-editing"
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={20} color="#9ca3af" />
+              <Ionicons name="close-circle" size={20} color={palette.inkSubtle} />
             </TouchableOpacity>
           )}
         </View>
@@ -309,8 +270,8 @@ const ChatListScreen: React.FC = () => {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#3B82F6']}
-            tintColor="#3B82F6"
+            colors={[palette.accent]}
+            tintColor={palette.accent}
           />
         }
         onEndReached={() => {
@@ -324,25 +285,17 @@ const ChatListScreen: React.FC = () => {
         ListEmptyComponent={
           loading ? null : (
             <View className="flex-1 items-center justify-center py-20">
-              <View
-                className="mb-6 rounded-full bg-white p-8"
-                style={{
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.1,
-                  shadowRadius: 12,
-                  elevation: 5,
-                }}>
+              <View className="mb-6 rounded-full bg-surface p-8">
                 <Ionicons
                   name={searchQuery ? 'search-outline' : 'chatbubbles-outline'}
                   size={64}
-                  color="#9ca3af"
+                  color={palette.inkSubtle}
                 />
               </View>
-              <Text className="mb-2 text-center text-xl font-bold text-gray-400">
+              <Text className="mb-2 text-center text-xl font-bold text-ink-subtle">
                 {searchQuery ? 'No Results' : 'No Conversations Yet'}
               </Text>
-              <Text className="px-6 text-center text-base text-gray-400">
+              <Text className="px-6 text-center text-base text-ink-subtle">
                 {searchQuery
                   ? 'Try adjusting your search terms'
                   : 'Start a new conversation with AI'}
@@ -352,27 +305,21 @@ const ChatListScreen: React.FC = () => {
         }
         ListFooterComponent={
           loading && filteredChats.length > 0 ? (
-            <ActivityIndicator size="small" color="#3B82F6" className="py-4" />
+            <ActivityIndicator size="small" color={palette.accent} className="py-4" />
           ) : null
         }
       />
 
       {/* Floating Action Button */}
       <TouchableOpacity
-        className="absolute right-6 h-16 w-16 items-center justify-center rounded-full bg-blue-500"
-        style={{
-          bottom: (insets.bottom || 12) + 24,
-          shadowColor: '#3b82f6',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.4,
-          shadowRadius: 12,
-          elevation: 8,
-        }}
+        className="absolute right-6 h-16 w-16 items-center justify-center overflow-hidden rounded-full"
+        style={{ bottom: (insets.bottom || 12) + 24 }}
         onPress={() => router.push('/features/chats/new')}
         testID="chats-new"
         accessibilityRole="button"
         accessibilityLabel="New chat"
         activeOpacity={0.8}>
+        <GradientFill colors={gradients.action} direction="diagonal" />
         <Ionicons name="add" size={28} color="white" />
       </TouchableOpacity>
     </SafeAreaView>

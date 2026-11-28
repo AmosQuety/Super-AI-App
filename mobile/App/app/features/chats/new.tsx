@@ -17,6 +17,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../../hooks/use-auth';
 import { Ionicons } from '@expo/vector-icons';
 import { titleFromMessage } from '../../../libs/chat-start';
+import { Button } from '../../../components/ui/button';
+import { useAppTheme } from '../../../hooks/use-app-theme';
 
 const CREATE_CHAT = gql`
   mutation CreateChat($userId: ID!, $title: String, $messages: [MessageInput!]!) {
@@ -35,6 +37,7 @@ const CREATE_CHAT = gql`
 `;
 
 export default function NewChatScreen() {
+  const { palette } = useAppTheme();
   const [title, setTitle] = useState('');
   const [initialMessage, setInitialMessage] = useState('');
   const { user } = useAuth();
@@ -88,7 +91,7 @@ export default function NewChatScreen() {
   };
 
   return (
-    <SafeAreaView edges={['bottom', 'left', 'right']} className="flex-1 bg-gray-50">
+    <SafeAreaView edges={['bottom', 'left', 'right']} className="flex-1 bg-page">
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -99,68 +102,54 @@ export default function NewChatScreen() {
           showsVerticalScrollIndicator={false}>
           {/* Header */}
           <View className="mb-8">
-            <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-blue-50">
-              <Ionicons name="sparkles" size={32} color="#3b82f6" />
+            <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-accent/10">
+              <Ionicons name="sparkles" size={32} color={palette.accent} />
             </View>
-            <Text className="mb-2 text-3xl font-bold text-gray-900">New Conversation</Text>
-            <Text className="text-base text-gray-500">Start chatting with AI assistant</Text>
+            <Text className="mb-2 text-3xl font-bold text-ink">New Conversation</Text>
+            <Text className="text-base text-ink-subtle">Start chatting with AI assistant</Text>
           </View>
 
           {/* Title Input */}
           <View className="mb-6">
             <View className="mb-3 flex-row items-center">
-              <Ionicons name="pricetag-outline" size={20} color="#6b7280" />
-              <Text className="ml-2 text-base font-semibold text-gray-700">Title (Optional)</Text>
+              <Ionicons name="pricetag-outline" size={20} color={palette.inkSubtle} />
+              <Text className="ml-2 text-base font-semibold text-ink-muted">Title (Optional)</Text>
             </View>
-            <View
-              className="overflow-hidden rounded-2xl bg-white"
-              style={{
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.05,
-                shadowRadius: 4,
-                elevation: 2,
-              }}>
+            <View className="overflow-hidden rounded-2xl border border-edge bg-field">
               <TextInput
-                className="px-4 py-4 text-base text-gray-800"
+                className="px-4 py-4 text-base text-ink"
                 placeholder="e.g., Project Ideas, Daily Chat..."
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={palette.inkSubtle}
                 value={title}
                 onChangeText={setTitle}
                 maxLength={100}
               />
             </View>
             <View className="mt-2 flex-row items-center justify-between px-1">
-              <Text className="text-xs text-gray-400">Give your conversation a memorable name</Text>
-              <Text className="text-xs text-gray-400">{title.length}/100</Text>
+              <Text className="text-xs text-ink-subtle">
+                Give your conversation a memorable name
+              </Text>
+              <Text className="text-xs text-ink-subtle">{title.length}/100</Text>
             </View>
           </View>
 
           {/* Message Input */}
           <View className="mb-6">
             <View className="mb-3 flex-row items-center">
-              <Ionicons name="chatbubble-ellipses-outline" size={20} color="#6b7280" />
-              <Text className="ml-2 text-base font-semibold text-gray-700">
-                Your Message <Text className="text-red-500">*</Text>
+              <Ionicons name="chatbubble-ellipses-outline" size={20} color={palette.inkSubtle} />
+              <Text className="ml-2 text-base font-semibold text-ink-muted">
+                Your Message <Text className="text-danger">*</Text>
               </Text>
             </View>
-            <View
-              className="overflow-hidden rounded-2xl bg-white"
-              style={{
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.05,
-                shadowRadius: 4,
-                elevation: 2,
-              }}>
+            <View className="overflow-hidden rounded-2xl border border-edge bg-field">
               <TextInput
-                className="px-4 py-4 text-base text-gray-800"
+                className="px-4 py-4 text-base text-ink"
                 style={{
                   minHeight: 120,
                   textAlignVertical: 'top',
                 }}
                 placeholder="What would you like to discuss?&#10;&#10;Ask questions, share ideas, or request help with anything..."
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={palette.inkSubtle}
                 value={initialMessage}
                 onChangeText={setInitialMessage}
                 multiline
@@ -168,12 +157,12 @@ export default function NewChatScreen() {
               />
             </View>
             <View className="mt-2 flex-row items-center justify-between px-1">
-              <Text className="text-xs text-gray-400">
+              <Text className="text-xs text-ink-subtle">
                 {initialMessage.trim() ? '✓ Ready to send' : 'Required to start'}
               </Text>
               <Text
                 className={`text-xs ${
-                  initialMessage.length > 900 ? 'text-orange-500' : 'text-gray-400'
+                  initialMessage.length > 900 ? 'text-tint-amber' : 'text-ink-subtle'
                 }`}>
                 {initialMessage.length}/1000
               </Text>
@@ -182,73 +171,35 @@ export default function NewChatScreen() {
 
           {/* Suggestions */}
           <View className="mb-6">
-            <Text className="mb-3 text-sm font-medium text-gray-600">💡 Try asking about:</Text>
+            <Text className="mb-3 text-sm font-medium text-ink-muted">💡 Try asking about:</Text>
             <View className="flex-row flex-wrap">
               {['Code help', 'Writing tips', 'Learning topics', 'Creative ideas'].map(
                 (suggestion, index) => (
                   <TouchableOpacity
                     key={index}
-                    className="mb-2 mr-2 rounded-full bg-blue-50 px-4 py-2"
+                    className="mb-2 mr-2 rounded-full bg-accent/10 px-4 py-2"
                     onPress={() => setInitialMessage(suggestion)}
                     activeOpacity={0.7}>
-                    <Text className="text-sm font-medium text-blue-600">{suggestion}</Text>
+                    <Text className="text-sm font-medium text-accent">{suggestion}</Text>
                   </TouchableOpacity>
                 )
               )}
             </View>
           </View>
 
-          {/* Action Buttons */}
-          <View className="mt-4 space-y-3">
-            {/* Create Button */}
-            <TouchableOpacity
-              className={`items-center justify-center rounded-2xl py-4 ${
-                initialMessage.trim() && !loading ? 'bg-blue-500' : 'bg-gray-300'
-              }`}
-              style={
-                initialMessage.trim() && !loading
-                  ? {
-                      shadowColor: '#3b82f6',
-                      shadowOffset: { width: 0, height: 4 },
-                      shadowOpacity: 0.3,
-                      shadowRadius: 8,
-                      elevation: 4,
-                    }
-                  : {}
-              }
-              onPress={handleCreateChat}
+          <View className="mt-4 gap-3">
+            <Button
+              title={loading ? 'Creating' : 'Start Conversation'}
+              loading={loading}
               disabled={!initialMessage.trim() || loading}
-              activeOpacity={0.8}>
-              {loading ? (
-                <View className="flex-row items-center">
-                  <Text className="mr-2 text-base font-bold text-white">Creating</Text>
-                  <View className="mr-1 h-2 w-2 rounded-full bg-white opacity-100" />
-                  <View className="mr-1 h-2 w-2 rounded-full bg-white opacity-60" />
-                  <View className="h-2 w-2 rounded-full bg-white opacity-30" />
-                </View>
-              ) : (
-                <View className="flex-row items-center">
-                  <Ionicons name="paper-plane" size={20} color="white" />
-                  <Text className="ml-2 text-base font-bold text-white">Start Conversation</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-
-            {/* Cancel Button */}
-            <TouchableOpacity
-              className="items-center justify-center rounded-2xl border-2 border-gray-200 bg-white py-4"
-              onPress={() => router.back()}
+              onPress={handleCreateChat}
+            />
+            <Button
+              title="Cancel"
+              variant="outline"
               disabled={loading}
-              activeOpacity={0.8}
-              style={{
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 1 },
-                shadowOpacity: 0.05,
-                shadowRadius: 2,
-                elevation: 1,
-              }}>
-              <Text className="text-base font-semibold text-gray-600">Cancel</Text>
-            </TouchableOpacity>
+              onPress={() => router.back()}
+            />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -23,10 +23,12 @@ import {
   PASSWORD_HINT,
   type ChangePasswordFormData,
 } from '../../../libs/validation-schemas';
+import { useAppTheme } from '../../../hooks/use-app-theme';
 
 const EMPTY_FORM = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 export default function ChangePasswordScreen() {
+  const { palette } = useAppTheme();
   const { changePassword } = useAuth();
   useScreenCaptureBlock('change-password');
   const { showSuccess, showInfo, showError } = useToast();
@@ -67,7 +69,7 @@ export default function ChangePasswordScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-gray-50"
+      className="flex-1 bg-page"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerClassName="p-6" keyboardShouldPersistTaps="handled">
         <Card className="p-6">
@@ -102,11 +104,11 @@ export default function ChangePasswordScreen() {
               onPress={() => setShowPasswords((shown) => !shown)}
               className="mb-6 min-h-[44px] flex-row items-center">
               {showPasswords ? (
-                <EyeOff size={20} color="#6B7280" />
+                <EyeOff size={20} color={palette.inkSubtle} />
               ) : (
-                <Eye size={20} color="#6B7280" />
+                <Eye size={20} color={palette.inkSubtle} />
               )}
-              <Text className="ml-2 text-sm text-gray-600">Show passwords</Text>
+              <Text className="ml-2 text-sm text-ink-muted">Show passwords</Text>
             </TouchableOpacity>
 
             <Button
@@ -136,7 +138,7 @@ interface PasswordFieldProps {
 function PasswordField({ control, name, label, hidden, autoComplete, hint }: PasswordFieldProps) {
   return (
     <View className="mb-2">
-      <Text className="mb-2 text-sm font-medium text-gray-700">{label}</Text>
+      <Text className="mb-2 text-sm font-medium text-ink-muted">{label}</Text>
       <FormField
         control={control}
         name={name}
@@ -149,7 +151,7 @@ function PasswordField({ control, name, label, hidden, autoComplete, hint }: Pas
         // Keeps the keyboard from learning or suggesting a password that is shown on screen.
         keyboardType={!hidden && Platform.OS === 'android' ? 'visible-password' : 'default'}
       />
-      {hint ? <Text className="-mt-2 mb-2 text-xs text-gray-500">{hint}</Text> : null}
+      {hint ? <Text className="-mt-2 mb-2 text-xs text-ink-subtle">{hint}</Text> : null}
     </View>
   );
 }

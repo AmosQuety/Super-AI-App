@@ -28,6 +28,7 @@ module.exports = {
           subtle: themed('ink-subtle'),
         },
         accent: themed('accent'),
+        action: themed('action'),
         info: themed('info'),
         success: themed('success'),
         danger: themed('danger'),

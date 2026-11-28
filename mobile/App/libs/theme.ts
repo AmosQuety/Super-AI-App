@@ -16,6 +16,8 @@ export interface Palette {
   inkMuted: string;
   inkSubtle: string;
   accent: string;
+  // A solid fill behind white text; accent is too light for that in dark mode.
+  action: string;
   info: string;
   success: string;
   danger: string;
@@ -34,6 +36,7 @@ export const PALETTES: Record<ThemeName, Palette> = {
     inkMuted: '#D1D5DB',
     inkSubtle: '#9CA3AF',
     accent: '#A78BFA',
+    action: '#7C3AED',
     info: '#60A5FA',
     success: '#34D399',
     danger: '#F87171',
@@ -51,6 +54,7 @@ export const PALETTES: Record<ThemeName, Palette> = {
     inkMuted: '#475569',
     inkSubtle: '#64748B',
     accent: '#6D28D9',
+    action: '#7C3AED',
     info: '#1D4ED8',
     success: '#047857',
     danger: '#B91C1C',

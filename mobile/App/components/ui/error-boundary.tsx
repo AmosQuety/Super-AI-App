@@ -85,31 +85,31 @@ export class ErrorBoundary extends React.Component<Props, State> {
     }
 
     return (
-      <SafeAreaView className="flex-1 bg-white">
+      <SafeAreaView className="flex-1 bg-surface">
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           className="flex-1">
           <View className="flex-1 items-center justify-center px-6 py-8">
             {/* Error Icon */}
-            <View className="mb-6 rounded-full bg-red-50 p-4">
+            <View className="mb-6 rounded-full bg-danger/10 p-4">
               <AlertTriangle size={64} color="#DC2626" />
             </View>
 
             {/* Error Title */}
-            <Text className="mb-3 text-center text-2xl font-bold text-gray-900">
+            <Text className="mb-3 text-center text-2xl font-bold text-ink">
               Oops! Something went wrong
             </Text>
 
             {/* Error Message */}
-            <Text className="mb-8 text-center text-base leading-6 text-gray-600">
+            <Text className="mb-8 text-center text-base leading-6 text-ink-muted">
               {this.state.error?.message || 'An unexpected error occurred. Please try again.'}
             </Text>
 
             {/* Action Buttons */}
             <View className="w-full gap-3">
               <TouchableOpacity
-                className="flex-row items-center justify-center gap-3 rounded-xl bg-red-600 px-6 py-4 shadow-lg"
+                className="flex-row items-center justify-center gap-3 rounded-xl bg-red-600 px-6 py-4"
                 onPress={this.resetError}>
                 <RefreshCw size={20} color="#FFFFFF" />
                 <Text className="text-lg font-semibold text-white">Try Again</Text>
@@ -117,9 +117,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
               {this.props.showDetails && (
                 <TouchableOpacity
-                  className="rounded-xl border border-gray-300 bg-gray-100 px-6 py-4"
+                  className="rounded-xl border border-edge bg-raised px-6 py-4"
                   onPress={this.showErrorDetails}>
-                  <Text className="text-center text-base font-medium text-gray-700">
+                  <Text className="text-center text-base font-medium text-ink-muted">
                     View Details
                   </Text>
                 </TouchableOpacity>
@@ -129,9 +129,9 @@ export class ErrorBoundary extends React.Component<Props, State> {
             {/* Debug Info (only in development) */}
             {__DEV__ && this.state.errorInfo && (
               <TouchableOpacity
-                className="mt-8 rounded-lg border border-amber-300 bg-amber-100 p-4"
+                className="mt-8 rounded-lg border border-tint-amber/40 bg-tint-amber/10 p-4"
                 onPress={this.showErrorDetails}>
-                <Text className="text-center text-sm text-amber-800">
+                <Text className="text-center text-sm text-tint-amber">
                   Tap to view technical details
                 </Text>
               </TouchableOpacity>
@@ -173,12 +173,12 @@ export const useErrorHandler = () => {
         onError={handleError}
         fallback={
           error ? (
-            <View className="flex-1 items-center justify-center bg-white p-6">
-              <View className="mb-4 rounded-full bg-red-50 p-4">
+            <View className="flex-1 items-center justify-center bg-surface p-6">
+              <View className="mb-4 rounded-full bg-danger/10 p-4">
                 <AlertTriangle size={48} color="#DC2626" />
               </View>
-              <Text className="mb-2 text-center text-xl font-bold text-gray-900">Custom Error</Text>
-              <Text className="mb-6 text-center text-gray-600">{error.message}</Text>
+              <Text className="mb-2 text-center text-xl font-bold text-ink">Custom Error</Text>
+              <Text className="mb-6 text-center text-ink-muted">{error.message}</Text>
               <TouchableOpacity className="rounded-xl bg-red-600 px-6 py-3" onPress={clearError}>
                 <Text className="text-base font-semibold text-white">Clear Error</Text>
               </TouchableOpacity>
