@@ -89,6 +89,9 @@ steps:
       text: QA
   - await: { visible: { id: pref-role, text: QA } }
   - echo: Role typed. Tap Save; expect Profile again
+  - scroll-to:
+      target:
+        id: settings-save
   - tap:
       id: settings-save
   - await: { visible: { id: profile-assistant-settings } }
@@ -111,6 +114,9 @@ steps:
     args:
       key: backspace
   - await: { visible: { id: pref-role, text: For example product manager } }
+  - scroll-to:
+      target:
+        id: settings-save
   - tap:
       id: settings-save
   - await: { visible: { id: profile-assistant-settings } }
