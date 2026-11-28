@@ -1,11 +1,19 @@
 # Progress
 
-Last updated: 2026-11-01
+Last updated: 2026-11-28
 
 ## Now
-Branch `ops/audit-retention-and-limits` (off `master` at PR #10) holds the owner decisions of 2026-11-01 and the fixes from their independent review (verdict was BLOCK, two High findings, both verified and fixed). Not pushed. A second review of the fixes has not been run.
+Mobile parity is NOT finished (developer, 2026-11-28: the app must look like the web app and have its features). Web and mobile were run side by side locally on 2026-11-28: mobile is a plain light/blue UI with no Xemora branding; web is dark by default with the logo, blue-purple-pink gradients, icon cards and a light mode. Waiting for the developer to agree the order (visual foundation first, recommended) and whether to ship dark only or dark and light.
+
+Mobile still lacks: web's look, face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push. The plan only judged slices on behaviour; its Phase 2 step "check web design tokens, shared UI kit" was not carried out.
+
+Separately, branch `ops/audit-retention-and-limits` is still not pushed (checked 2026-11-28 with `git ls-remote`).
 
 ## Next
+1. Visual foundation on a new branch: move the colour tokens of `web/index.css` (`:root` and `.dark`) into the mobile theme, restyle the shared components in `mobile/App/components/ui`, then sign-in and Home; compare with web screen by screen. `mobile/App/app.json` forces `userInterfaceStyle: light` (changing it needs a native rebuild); `mobile/App/constants/theme.ts` is unused template code.
+2. Restyle the remaining screens, then build the missing features.
+
+Waiting from 2026-11-01 (ops branch):
 1. Developer: push the branch and merge a pull request. This is the deploy that finally lets the service worker install, so open tabs start updating.
 2. After the deploy, check production with the log reader (`backend/scripts/render-logs.sh logs --minutes 15 --limit 1000`): a line with `"message":"security metrics"` should appear every 5 minutes whenever something was counted (sign-in failures, refusals by operation, face limits); `[FORBIDDEN]` warnings are individual lines; no error line starting `[audit]`.
 3. Old tabs: after the deploy, each browser installs the fixed worker on its next navigation or within about 24 hours, and the old page code reloads the tab. Then the repeating `GetTask` validation errors and `myTasks` unauthenticated lines should stop. Recheck a day later.
