@@ -11,6 +11,7 @@ import { ApolloProvider } from '@apollo/client/react';
 import { apolloClient } from '../libs/apollo-client';
 import '../global.css';
 import { ErrorBoundary } from 'components/ui/error-boundary';
+import { ThemeProvider, useAppTheme } from '../hooks/use-app-theme';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,6 +21,26 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Inside ThemeProvider, so that the status bar and the navigator can follow the theme.
+function ThemedNavigator() {
+  const { theme, palette } = useAppTheme();
+
+  return (
+    <>
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.page } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="auth/sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="auth/sign-up" options={{ headerShown: false }} />
+        <Stack.Screen name="features" options={{ headerShown: false }} />
+        <Stack.Screen name="+not-found" options={{ title: 'Oops!' }} />
+      </Stack>
+      <AppToast />
+    </>
+  );
+}
 
 export default function RootLayout() {
   useEffect(() => {
@@ -39,27 +60,20 @@ export default function RootLayout() {
   return (
     <ApolloProvider client={apolloClient}>
       <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <ErrorBoundary
-              onError={(error) => {
-                console.log('Root error:', error);
-              }}
-              resetOnNavigate={true}
-              showDetails={__DEV__}>
-              {/* The app is light-only, so the status bar icons are dark on every screen. */}
-              <StatusBar style="dark" />
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="auth/sign-in" options={{ headerShown: false }} />
-                <Stack.Screen name="auth/sign-up" options={{ headerShown: false }} />
-                <Stack.Screen name="features" options={{ headerShown: false }} />
-                <Stack.Screen name="+not-found" options={{ title: 'Oops!' }} />
-              </Stack>
-              <AppToast />
-            </ErrorBoundary>
-          </AuthProvider>
-        </QueryClientProvider>
+        <ThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <ErrorBoundary
+                onError={(error) => {
+                  console.log('Root error:', error);
+                }}
+                resetOnNavigate={true}
+                showDetails={__DEV__}>
+                <ThemedNavigator />
+              </ErrorBoundary>
+            </AuthProvider>
+          </QueryClientProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </ApolloProvider>
   );

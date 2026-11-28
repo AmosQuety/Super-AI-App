@@ -1,73 +1,49 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import Toast, { BaseToast, ErrorToast } from 'react-native-toast-message';
+import Toast, { BaseToast, type BaseToastProps } from 'react-native-toast-message';
+import { useAppTheme } from '../../hooks/use-app-theme';
+
+type ToastKind = 'success' | 'error' | 'info';
+
+// The coloured edge hints at the kind; the words carry the meaning.
+function ThemedToast({ kind, ...props }: BaseToastProps & { kind: ToastKind }) {
+  const { palette } = useAppTheme();
+  const edgeColor = { success: palette.success, error: palette.danger, info: palette.info }[kind];
+
+  return (
+    <BaseToast
+      {...props}
+      style={[styles.base, { backgroundColor: palette.raised, borderLeftColor: edgeColor }]}
+      contentContainerStyle={styles.contentContainer}
+      text1Style={[styles.title, { color: palette.ink }]}
+      text2Style={[styles.description, { color: palette.inkMuted }]}
+      text1NumberOfLines={1}
+      text2NumberOfLines={2}
+    />
+  );
+}
 
 export const toastConfig = {
-  success: (props: any) => (
-    <BaseToast
-      {...props}
-      style={[styles.success, styles.base]}
-      contentContainerStyle={styles.contentContainer}
-      text1Style={styles.text1}
-      text2Style={styles.text2}
-      text1NumberOfLines={1}
-      text2NumberOfLines={2}
-    />
-  ),
-  error: (props: any) => (
-    <ErrorToast
-      {...props}
-      style={[styles.error, styles.base]}
-      contentContainerStyle={styles.contentContainer}
-      text1Style={styles.text1}
-      text2Style={styles.text2}
-      text1NumberOfLines={1}
-      text2NumberOfLines={2}
-    />
-  ),
-  info: (props: any) => (
-    <BaseToast
-      {...props}
-      style={[styles.info, styles.base]}
-      contentContainerStyle={styles.contentContainer}
-      text1Style={styles.text1}
-      text2Style={styles.text2}
-      text1NumberOfLines={1}
-      text2NumberOfLines={2}
-    />
-  ),
+  success: (props: BaseToastProps) => <ThemedToast {...props} kind="success" />,
+  error: (props: BaseToastProps) => <ThemedToast {...props} kind="error" />,
+  info: (props: BaseToastProps) => <ThemedToast {...props} kind="info" />,
 };
 
 const styles = StyleSheet.create({
   base: {
-    borderLeftWidth: 0,
-    borderRadius: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    borderLeftWidth: 5,
+    borderRadius: 12,
     elevation: 3,
-  },
-  success: {
-    backgroundColor: '#10b981',
-  },
-  error: {
-    backgroundColor: '#ef4444',
-  },
-  info: {
-    backgroundColor: '#3b82f6',
   },
   contentContainer: {
     paddingHorizontal: 15,
   },
-  text1: {
+  title: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
   },
-  text2: {
+  description: {
     fontSize: 12,
-    color: '#f8fafc',
   },
 });
 
@@ -77,7 +53,7 @@ export function AppToast() {
 
 // Hook for easy toast usage
 export function useToast() {
-  const showToast = (type: 'success' | 'error' | 'info', text1: string, text2?: string) => {
+  const showToast = (type: ToastKind, text1: string, text2?: string) => {
     Toast.show({
       type,
       text1,
