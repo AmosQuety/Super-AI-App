@@ -29,23 +29,23 @@ steps:
       text: "Open Chat: Text conversations"
   - await: { visible: { text: Search conversations... } }
   - await: { idle: true }
-  - echo: On the chat list. Tap New chat; expect the New Conversation form
+  - echo: On the chat list. Tap New chat; expect the welcome screen with its message box
   - tap:
       id: chats-new
-  - await: { visible: { text: Start Conversation } }
+  - await: { visible: { text: How can I help you today? } }
   - await: { idle: true }
-  - echo: On New Conversation. Focus Your Message and type a fixed prompt (it
+  - echo: On the new chat screen. Focus the message box and type a fixed prompt (it
       becomes the chat title)
   - tap:
-      text: What would you like to discuss? Ask questions, share ideas, or request
-        help with anything...
+      id: chat-composer
   - tool: keyboard
     args:
       text: "Reply with the single word: ping"
-  - echo: Message entered, Start Conversation enabled. Tap it; expect the chat
-      screen, then the assistant reply
+  - await: { visible: { id: chat-composer, text: "Reply with the single word: ping" } }
+  - echo: Message entered, Send enabled. Tap it; expect the chat screen, then the
+      assistant reply
   - tap:
-      text: Start Conversation
+      id: chat-composer-send
   - await: { visible: { id: chat-avatar-assistant }, timeout: 60000 }
   - await: { visible: { id: chat-avatar-user } }
   - await: { visible: { text: "Reply with the single word: ping" } }

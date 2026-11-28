@@ -25,6 +25,7 @@ import {
   type SendFailure,
 } from '../../../libs/chat-start';
 import { useAppTheme } from '../../../hooks/use-app-theme';
+import { ChatWelcome } from '../../../components/chat/chat-welcome';
 import { GradientFill } from '../../../components/brand/gradient-fill';
 
 // GraphQL operations
@@ -446,6 +447,50 @@ function ChatDetailScreen() {
     );
   };
 
+  // What fills the list while there are no messages: the reason the chat did not open, a
+  // spinner while it loads, or the welcome with its suggested prompts.
+  const renderEmptyConversation = () => {
+    if (isSending) return null;
+
+    if (loadFailure) {
+      return (
+        <View className="flex-1 items-center justify-center py-20">
+          <Text
+            testID="chat-load-error"
+            accessibilityRole="alert"
+            className="px-8 text-center text-lg font-semibold text-ink-muted">
+            {loadFailure.message}
+          </Text>
+          {loadFailure.canRetry ? (
+            <TouchableOpacity
+              testID="chat-load-retry"
+              accessibilityRole="button"
+              accessibilityLabel="Try opening the chat again"
+              onPress={() => {
+                refetch().catch(() => undefined);
+              }}
+              className="mt-4 min-h-[44px] items-center justify-center rounded-2xl bg-action px-8">
+              <Text className="font-semibold text-white">Try again</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      );
+    }
+
+    if (loading) {
+      return (
+        <View
+          accessible
+          accessibilityLabel="Loading the conversation"
+          className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={palette.accent} />
+        </View>
+      );
+    }
+
+    return <ChatWelcome onSuggestionPress={(text) => void deliver(text, null)} disabled={false} />;
+  };
+
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-page"
@@ -487,46 +532,7 @@ function ChatDetailScreen() {
             </View>
           ) : null
         }
-        ListEmptyComponent={
-          isSending ? null : (
-            <View className="flex-1 items-center justify-center py-20">
-              <View className="mb-4 rounded-full bg-surface p-6">
-                <Ionicons name="chatbubbles-outline" size={48} color={palette.inkSubtle} />
-              </View>
-              {loadFailure ? (
-                <>
-                  <Text
-                    testID="chat-load-error"
-                    accessibilityRole="alert"
-                    className="px-8 text-center text-lg font-semibold text-ink-muted">
-                    {loadFailure.message}
-                  </Text>
-                  {loadFailure.canRetry ? (
-                    <TouchableOpacity
-                      testID="chat-load-retry"
-                      accessibilityRole="button"
-                      accessibilityLabel="Try opening the chat again"
-                      onPress={() => {
-                        refetch().catch(() => undefined);
-                      }}
-                      className="mt-4 min-h-[44px] items-center justify-center rounded-2xl bg-action px-8">
-                      <Text className="font-semibold text-white">Try again</Text>
-                    </TouchableOpacity>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <Text className="text-center text-lg font-semibold text-ink-subtle">
-                    No messages yet
-                  </Text>
-                  <Text className="mt-2 text-center text-sm text-ink-subtle">
-                    Start the conversation with AI!
-                  </Text>
-                </>
-              )}
-            </View>
-          )
-        }
+        ListEmptyComponent={renderEmptyConversation()}
       />
 
       {/* Failed send: say what happened and offer Retry */}
