@@ -5,19 +5,21 @@ Last updated: 2026-11-29
 ## Now
 Mobile parity is not finished (developer, 2026-11-28: the app must look like the web app and have its features). Decided: dark by default plus a light mode.
 
-Branch `mobile-parity/theme`: both steps of the restyle are committed and pushed (2026-11-29), waiting for the developer to open and merge a new pull request. PR #12 merged only the earlier notes commits. Step 1 `37088a0`, `5f9f6f0`; step 2 `dd25b10`, `b9ab4c8`, `82791e7` (sign-in and sign-up share `components/auth/auth-screen.tsx` and `password-input.tsx`; the settings flow scrolls to Save).
+The restyle was merged into `master` by the developer on 2026-11-29 (PR #13, `bd46a82`).
 
-Colours now match the web, but Chat, Image and Voice mostly keep their old layouts (web has gradient page headings, suggested prompts in an empty chat, richer empty states).
+Branch `mobile-parity/layouts`: the approved layout matching is committed (`32860f4`, `eafd3f1`, `69be55c`, `b6e716d`) and pushed (2026-11-29), waiting for the developer to open and merge a pull request. Image has the gradient heading, prompt card and empty state. New chat is the web-like welcome with four suggested prompts and an "Ask anything" box (Title field dropped, developer decision); an empty conversation shows the same welcome. Voice has a gradient heading, compact settings card (`components/voice/current-settings.tsx`), no repeated banner. Header titles are now "Image" and "Voice". New flow steps in `qa-chat-new-conversation-reply`.
 
-Checked: `tsc`, eslint (one old warning), prettier, `npm test`; seven flows pass (sign-in, sign-out-other-devices, name-and-settings, new chat reply, image restore, voice translate and undo, recent tasks). Seen on the emulator in dark: sign-in, sign-up, home, chat list, conversation, new chat, voice and its popup, tasks, image results, assistant settings, change password, edit name. Seen in light: sign-in, home, profile, voice, conversation, new chat. NOT seen: not-found, error boundary, image enlarged view in light. NOT run: the session-expiry flow (needs 60s tokens) and image generation (costs provider credit).
+Checked: `tsc`, eslint (one old warning), prettier, `npm test`; flows new chat reply, image restore and voice translate pass. Seen in dark and light: Image, new chat, Voice. A suggested prompt was tapped and answered. One attempt showed "No connection" while the server had saved the reply: Android's logs show the emulator's Wi-Fi disconnecting under heavy load (two later chat deletes failed at the same moments as disconnects); the retry on Wi-Fi worked, so this is the emulator, not the app. NOT seen: Image with results in light.
+
+Noticed, not fixed: chat replies show raw Markdown (`**`, `###`) while the web renders it; if a send fails after the server saved it, Retry sends the message again (older open item).
 
 PR #11 was merged and deployed on 2026-11-29 (`204e3a3`); two production log reads showed only the VAPID warning, no `[audit]` failure.
 
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push.
 
 ## Next
-1. Developer: open and merge the pull request (https://github.com/AmosQuety/Super-AI-App/pull/new/mobile-parity/theme).
-2. Match the Chat, Image and Voice layouts to the web (recommended next), on a new branch off `master`.
+1. Developer: open and merge the pull request (https://github.com/AmosQuety/Super-AI-App/pull/new/mobile-parity/layouts).
+2. Chat reply formatting, waiting for approval: port the web's own small renderer (`renderFormattedText` in `web/src/components/chat/Message.tsx`: headings, lists, bold, italic, inline and fenced code) to mobile with no new library.
 3. Plan the missing features, one slice at a time.
 
 Waiting from 2026-11-01 (ops branch):

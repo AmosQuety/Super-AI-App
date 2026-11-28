@@ -42,6 +42,9 @@ import {
 import type { TaskRecord } from '../../../libs/tasks';
 import { useAppTheme } from '../../../hooks/use-app-theme';
 import { GradientFill } from '../../../components/brand/gradient-fill';
+import { Card } from '../../../components/ui/card';
+import { EmptyState } from '../../../components/ui/empty-state';
+import { PageHeading } from '../../../components/ui/page-heading';
 
 const TASK_POLL_MS = 2000;
 
@@ -207,6 +210,14 @@ export default function ImageScreen() {
   const generateDisabled =
     isGenerating || showRestoring || !canGenerate(prompt) || (serviceKnown && !serviceAvailable);
   const taskMissing = restore === 'missing' && Boolean(taskId);
+  // Nothing to show and nothing to explain: no result, request, failure or restored task.
+  const hasNothingYet =
+    images.length === 0 &&
+    !isGenerating &&
+    !showRestoring &&
+    !failure &&
+    !taskMissing &&
+    restore !== 'completed';
 
   return (
     <KeyboardAvoidingView
@@ -226,44 +237,54 @@ export default function ImageScreen() {
           </View>
         ) : null}
 
-        <Text className="mb-2 text-sm font-medium text-ink-muted">Describe the image</Text>
-        <TextInput
-          testID="image-prompt"
-          accessibilityLabel="Describe the image"
-          className="min-h-[96px] rounded-2xl border border-edge bg-surface px-4 py-3 text-base text-ink"
-          style={{ textAlignVertical: 'top' }}
-          placeholder="A red fox in a snowy forest, soft morning light"
-          placeholderTextColor={palette.inkSubtle}
-          value={prompt}
-          onChangeText={setPrompt}
-          multiline
-          maxLength={MAX_PROMPT_LENGTH}
-          editable={!isGenerating}
-        />
-        <Text className="mb-4 mt-1 text-right text-xs text-ink-muted">
-          {prompt.length}/{MAX_PROMPT_LENGTH}
-        </Text>
+        <View className="mb-5">
+          <PageHeading
+            title="AI Image Generator"
+            subtitle="Turn your ideas into pictures."
+            colors={gradients.brandText}
+          />
+        </View>
 
-        <TouchableOpacity
-          testID="image-generate"
-          onPress={startGeneration}
-          disabled={generateDisabled}
-          accessibilityRole="button"
-          accessibilityLabel="Create images"
-          accessibilityState={{ disabled: generateDisabled, busy: isGenerating }}
-          className={`min-h-[48px] flex-row items-center justify-center overflow-hidden rounded-2xl px-6 ${
-            generateDisabled ? 'opacity-50' : ''
-          }`}>
-          <GradientFill colors={gradients.action} />
-          {isGenerating ? (
-            <ActivityIndicator color="white" />
-          ) : (
-            <Ionicons name="sparkles" size={20} color="white" />
-          )}
-          <Text className="ml-2 text-base font-semibold text-white">
-            {isGenerating ? 'Creating…' : 'Create images'}
+        <Card className="p-4">
+          <Text className="mb-2 text-sm font-medium text-ink-muted">Describe the image</Text>
+          <TextInput
+            testID="image-prompt"
+            accessibilityLabel="Describe the image"
+            className="min-h-[96px] rounded-2xl border border-edge bg-field px-4 py-3 text-base text-ink"
+            style={{ textAlignVertical: 'top' }}
+            placeholder="A red fox in a snowy forest, soft morning light"
+            placeholderTextColor={palette.inkSubtle}
+            value={prompt}
+            onChangeText={setPrompt}
+            multiline
+            maxLength={MAX_PROMPT_LENGTH}
+            editable={!isGenerating}
+          />
+          <Text className="mb-4 mt-1 text-right text-xs text-ink-muted">
+            {prompt.length}/{MAX_PROMPT_LENGTH}
           </Text>
-        </TouchableOpacity>
+
+          <TouchableOpacity
+            testID="image-generate"
+            onPress={startGeneration}
+            disabled={generateDisabled}
+            accessibilityRole="button"
+            accessibilityLabel="Create images"
+            accessibilityState={{ disabled: generateDisabled, busy: isGenerating }}
+            className={`min-h-[48px] flex-row items-center justify-center overflow-hidden rounded-2xl px-6 ${
+              generateDisabled ? 'opacity-50' : ''
+            }`}>
+            <GradientFill colors={gradients.action} />
+            {isGenerating ? (
+              <ActivityIndicator color="white" />
+            ) : (
+              <Ionicons name="sparkles" size={20} color="white" />
+            )}
+            <Text className="ml-2 text-base font-semibold text-white">
+              {isGenerating ? 'Creating…' : 'Create images'}
+            </Text>
+          </TouchableOpacity>
+        </Card>
 
         {isGenerating || showRestoring ? (
           <View
@@ -313,6 +334,14 @@ export default function ImageScreen() {
           <Text testID="image-task-missing" className="mt-6 text-center text-base text-ink-muted">
             This task could not be found.
           </Text>
+        ) : null}
+
+        {hasNothingYet ? (
+          <EmptyState
+            icon={<Ionicons name="image-outline" size={44} color={palette.info} />}
+            title="Nothing generated yet"
+            message="Describe a picture above, then tap Create images to get four versions."
+          />
         ) : null}
 
         {images.length > 0 ? (

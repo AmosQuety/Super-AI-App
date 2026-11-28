@@ -68,6 +68,8 @@ export interface Gradients {
   action: string[];
   // Large display text such as the name on Home.
   brandText: string[];
+  // The Voice page heading, blue to teal as on the web.
+  voiceText: string[];
   authBackground: string[];
 }
 
@@ -75,11 +77,13 @@ export const GRADIENTS: Record<ThemeName, Gradients> = {
   dark: {
     action: ['#4F46E5', '#7C3AED'],
     brandText: ['#60A5FA', '#A78BFA', '#E879F9'],
+    voiceText: ['#60A5FA', '#22D3EE', '#2DD4BF'],
     authBackground: ['#0F172A', '#4C1D95', '#0F172A'],
   },
   light: {
     action: ['#4F46E5', '#7C3AED'],
     brandText: ['#2563EB', '#7C3AED', '#C026D3'],
+    voiceText: ['#2563EB', '#0891B2', '#0D9488'],
     authBackground: ['#F8FAFC', '#EDE9FE', '#F8FAFC'],
   },
 };
