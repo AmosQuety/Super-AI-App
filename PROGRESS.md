@@ -5,9 +5,9 @@ Last updated: 2026-11-29
 ## Now
 Mobile parity is not finished (developer, 2026-11-28: the app must look like the web app and have its features). Decided: dark by default plus a light mode.
 
-Branch `mobile-parity/theme`. Step 1 (visual foundation) was approved by the developer on 2026-11-29 and committed (`37088a0`, `5f9f6f0`), not pushed.
+Branch `mobile-parity/theme`: both steps of the restyle are committed and pushed (2026-11-29), waiting for the developer to open and merge a new pull request. PR #12 merged only the earlier notes commits. Step 1 `37088a0`, `5f9f6f0`; step 2 `dd25b10`, `b9ab4c8`, `82791e7` (sign-in and sign-up share `components/auth/auth-screen.tsx` and `password-input.tsx`; the settings flow scrolls to Save).
 
-Step 2 (all remaining screens converted to the theme) is built and NOT committed; waiting for the developer to review it. Sign-in and sign-up now share `components/auth/auth-screen.tsx` and `password-input.tsx`; `action` was added to the palette; `qa-profile-name-and-settings` got a scroll step before Save and now passes.
+Colours now match the web, but Chat, Image and Voice mostly keep their old layouts (web has gradient page headings, suggested prompts in an empty chat, richer empty states).
 
 Checked: `tsc`, eslint (one old warning), prettier, `npm test`; seven flows pass (sign-in, sign-out-other-devices, name-and-settings, new chat reply, image restore, voice translate and undo, recent tasks). Seen on the emulator in dark: sign-in, sign-up, home, chat list, conversation, new chat, voice and its popup, tasks, image results, assistant settings, change password, edit name. Seen in light: sign-in, home, profile, voice, conversation, new chat. NOT seen: not-found, error boundary, image enlarged view in light. NOT run: the session-expiry flow (needs 60s tokens) and image generation (costs provider credit).
 
@@ -16,8 +16,9 @@ PR #11 was merged and deployed on 2026-11-29 (`204e3a3`); two production log rea
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push.
 
 ## Next
-1. Developer: review step 2 on the emulator, then say whether to commit it, push the branch and open a pull request.
-2. Plan the missing features, one slice at a time (suggested first: chat document upload and knowledge base, or the security center; face and voice sign-in need an independent review).
+1. Developer: open and merge the pull request (https://github.com/AmosQuety/Super-AI-App/pull/new/mobile-parity/theme).
+2. Match the Chat, Image and Voice layouts to the web (recommended next), on a new branch off `master`.
+3. Plan the missing features, one slice at a time.
 
 Waiting from 2026-11-01 (ops branch):
 1. Developer: on PR #11, dismiss the CodeQL alert at `backend/src/auth/security.ts:87` as a false positive (input is the stored bcrypt hash, used only to detect password changes); DeepSource JavaScript findings are unread. This is the deploy that finally lets the service worker install, so open tabs start updating.
