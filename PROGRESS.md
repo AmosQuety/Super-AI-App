@@ -7,7 +7,7 @@ Mobile parity is not finished (developer, 2026-11-28: the app must look like the
 
 The restyle was merged into `master` by the developer on 2026-11-29 (PR #13, `bd46a82`).
 
-Branch `mobile-parity/layouts`: the approved layout matching is built and NOT committed, waiting for review. Image has the gradient heading, prompt card and empty state. New chat is the web-like welcome with four suggested prompts and an "Ask anything" box (Title field dropped, developer decision); an empty conversation shows the same welcome. Voice has a gradient heading, compact settings card (`components/voice/current-settings.tsx`), no repeated banner. Header titles are now "Image" and "Voice". New flow steps in `qa-chat-new-conversation-reply`.
+Branch `mobile-parity/layouts`: the approved layout matching is committed (`32860f4`, `eafd3f1`, `69be55c`, `b6e716d`) and pushed (2026-11-29), waiting for the developer to open and merge a pull request. Image has the gradient heading, prompt card and empty state. New chat is the web-like welcome with four suggested prompts and an "Ask anything" box (Title field dropped, developer decision); an empty conversation shows the same welcome. Voice has a gradient heading, compact settings card (`components/voice/current-settings.tsx`), no repeated banner. Header titles are now "Image" and "Voice". New flow steps in `qa-chat-new-conversation-reply`.
 
 Checked: `tsc`, eslint (one old warning), prettier, `npm test`; flows new chat reply, image restore and voice translate pass. Seen in dark and light: Image, new chat, Voice. A suggested prompt was tapped and answered. One attempt showed "No connection" while the server had saved the reply: Android's logs show the emulator's Wi-Fi disconnecting under heavy load (two later chat deletes failed at the same moments as disconnects); the retry on Wi-Fi worked, so this is the emulator, not the app. NOT seen: Image with results in light.
 
@@ -18,8 +18,8 @@ PR #11 was merged and deployed on 2026-11-29 (`204e3a3`); two production log rea
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, security center, push.
 
 ## Next
-1. Developer: review the layouts, then say whether to commit and push.
-2. Render Markdown in chat replies (needs a library; propose first).
+1. Developer: open and merge the pull request (https://github.com/AmosQuety/Super-AI-App/pull/new/mobile-parity/layouts).
+2. Chat reply formatting, waiting for approval: port the web's own small renderer (`renderFormattedText` in `web/src/components/chat/Message.tsx`: headings, lists, bold, italic, inline and fenced code) to mobile with no new library.
 3. Plan the missing features, one slice at a time.
 
 Waiting from 2026-11-01 (ops branch):
