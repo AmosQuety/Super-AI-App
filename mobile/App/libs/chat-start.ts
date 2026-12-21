@@ -86,3 +86,42 @@ export function describeLoadFailure(error: unknown): SendFailure {
   }
   return { message: 'No connection. Check your internet and try again.', canRetry: true };
 }
+
+// What the server stores as the text of a message: the typed text, or a marker when only a file
+// was sent (backend sendMessageWithResponse, "Save User Message").
+export function savedContentFor(text: string, fileName?: string | null): string {
+  return text || `[Attached: ${fileName ?? ''}]`;
+}
+
+interface StoredMessage {
+  id: string;
+  role: string;
+  content: string;
+}
+
+// A send can fail on the phone after the server has already saved the message and its reply,
+// for example when the connection drops while the reply travels back. Before Retry sends the
+// message again, the fresh history is checked for that exchange: a user message with the same
+// text that was not there before the send, directly followed by a reply that is also new. Only
+// a complete exchange counts, so a message that was saved without a reply is still sent again.
+export function findSavedExchange<T extends StoredMessage>(
+  history: readonly T[],
+  knownIds: ReadonlySet<string>,
+  sentContent: string
+): { userMessage: T; aiMessage: T } | null {
+  const wanted = sentContent.trim();
+  for (let index = history.length - 2; index >= 0; index -= 1) {
+    const candidate = history[index];
+    const reply = history[index + 1];
+    if (
+      candidate.role === 'user' &&
+      !knownIds.has(candidate.id) &&
+      candidate.content.trim() === wanted &&
+      reply.role === 'assistant' &&
+      !knownIds.has(reply.id)
+    ) {
+      return { userMessage: candidate, aiMessage: reply };
+    }
+  }
+  return null;
+}

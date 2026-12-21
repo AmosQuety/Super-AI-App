@@ -185,6 +185,21 @@ export const GET_MY_TASKS = gql`
   }
 `;
 
+// The signed-in account's own security events. The server ignores userId for non-admins, so the
+// app never sends it: this screen is about the person holding the phone.
+export const GET_MY_SECURITY_EVENTS = gql`
+  query GetMySecurityEvents($limit: Int) {
+    securityAuditLogs(limit: $limit) {
+      id
+      event
+      ipAddress
+      userAgent
+      details
+      createdAt
+    }
+  }
+`;
+
 export const GET_AI_IMAGE_STATUS = gql`
   query GetAIImageStatus {
     aiImageGenerationStatus {

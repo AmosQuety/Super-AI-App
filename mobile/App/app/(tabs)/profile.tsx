@@ -132,6 +132,14 @@ export default function ProfileScreen() {
             onPress={() => router.push('/features/account/change-password')}
           />
           <Button
+            testID="profile-security-activity"
+            title="Security activity"
+            accessibilityHint="Shows recent sign-ins, failed attempts and account changes."
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/security')}
+          />
+          <Button
             testID="profile-sign-out-others"
             title="Sign out other devices"
             accessibilityHint="Signs out every other phone and browser. You stay signed in here."

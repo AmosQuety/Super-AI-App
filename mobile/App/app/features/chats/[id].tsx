@@ -22,6 +22,8 @@ import {
   claimFirstMessage,
   describeLoadFailure,
   describeSendFailure,
+  findSavedExchange,
+  savedContentFor,
   type SendFailure,
 } from '../../../libs/chat-start';
 import { useAppTheme } from '../../../hooks/use-app-theme';
@@ -120,6 +122,9 @@ function ChatDetailScreen() {
   const [attachedFile, setAttachedFile] = useState<FileInfo | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const [allMessages, setAllMessages] = useState<Message[]>([]);
+  // Read inside deliver without making it change on every message.
+  const allMessagesRef = useRef<Message[]>([]);
+  allMessagesRef.current = allMessages;
   const [isSending, setIsSending] = useState(false);
   // Synchronous twin of isSending: two taps can arrive before a re-render disables the button.
   const isSendingRef = useRef(false);
@@ -127,6 +132,8 @@ function ChatDetailScreen() {
     text: string;
     file: FileInfo | null;
     failure: SendFailure;
+    // Messages already on screen when it was sent, so Retry can tell what the server added.
+    knownIds: ReadonlySet<string>;
   } | null>(null);
   const [isProcessingFile, setIsProcessingFile] = useState(false);
 
@@ -230,6 +237,7 @@ function ChatDetailScreen() {
       setFailedSend(null);
 
       const tempId = `temp-${Date.now()}`;
+      const knownIds = new Set(allMessagesRef.current.map((msg) => msg.id));
       try {
         const tempUserMessage: Message = {
           id: tempId,
@@ -299,6 +307,7 @@ function ChatDetailScreen() {
           text: userMessage,
           file: currentFile,
           failure: describeSendFailure(error),
+          knownIds,
         });
       } finally {
         isSendingRef.current = false;
@@ -327,10 +336,36 @@ function ChatDetailScreen() {
     await deliver(userMessage, currentFile);
   }, [message, chatId, attachedFile, deliver]);
 
-  const retryFailedSend = useCallback(() => {
-    if (!failedSend) return;
-    void deliver(failedSend.text, failedSend.file);
-  }, [failedSend, deliver]);
+  // The send may have failed only on the way back, after the server saved the message and its
+  // reply. Retry looks at the fresh history first and shows that exchange instead of sending the
+  // message a second time. If the check itself fails, it sends again, as before.
+  const retryFailedSend = useCallback(async () => {
+    if (!failedSend || isSendingRef.current) return;
+    const pending = failedSend;
+    isSendingRef.current = true;
+    setIsSending(true);
+    let alreadySaved = false;
+    try {
+      const { data: fresh } = await refetch();
+      const history = fresh?.chatHistory?.messages ?? [];
+      const saved = findSavedExchange(
+        history,
+        pending.knownIds,
+        savedContentFor(pending.text, pending.file?.name)
+      );
+      if (saved) {
+        alreadySaved = true;
+        setAllMessages(history);
+        setFailedSend(null);
+      }
+    } catch {
+      // Could not check; sending again below is the old behaviour.
+    } finally {
+      isSendingRef.current = false;
+      setIsSending(false);
+    }
+    if (!alreadySaved) await deliver(pending.text, pending.file);
+  }, [failedSend, deliver, refetch]);
 
   // A new chat arrives with its first message in the route. It is sent here, once.
   const deliverRef = useRef(deliver);
