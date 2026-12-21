@@ -34,9 +34,11 @@ Branch `mobile-parity/change-email` (2026-12-21, stacked on `mobile-parity/playg
 Mobile still lacks: voice transcription (speech to text), push notifications.
 
 ## Next
-1. Developer: check Security activity and Retry on a device, then merge `mobile-parity/security-center`.
-2. Developer: commit and push the chat reply formatting from the local machine (`libs/markdown.ts`, `components/chat/formatted-text.tsx`, `code-block.tsx`).
-3. Choose the next missing feature (chat document upload needs an upload design decision; face and voice need a device and an independent review).
+1. Developer: rebuild the Android dev app once (`npx expo prebuild --platform android`, then `npx expo run:android --port 8082`), because `app.json` now lists the `expo-camera` and `expo-av` plugins.
+2. Developer: check on a device, in this order, then merge the stacked branches into `master` in the same order (each holds the one before it; merging the last one merges all): `mobile-parity/security-center`, `mobile-parity/chat-delete-message`, `mobile-parity/face-id`, `mobile-parity/voice-id-and-cloning`, `mobile-parity/chat-documents`, `mobile-parity/face-playground`, `mobile-parity/playground-characters`, `mobile-parity/change-email`. First check Voice ID setup: if the voice engine refuses .m4a audio, the recorder's format must change before anything voice-related is merged. Face, voice and uploads touch sign-in and biometric data, so an independent review is recommended (plan, section 4).
+3. Developer: commit and push the chat reply formatting from the local machine (`libs/markdown.ts`, `components/chat/formatted-text.tsx`, `code-block.tsx`); expect a small conflict with the long-press change in `app/features/chats/[id].tsx`.
+4. Push notifications, not built (needs a decision): the backend sends Web Push (VAPID) to browser endpoints only. Mobile push needs `expo-notifications` in the app, a Firebase project (google-services.json and FCM credentials for Android, an APNs key for iOS) and a backend change to store Expo push tokens next to web subscriptions and send through Expo's push service when a task finishes. Recovery already works without push: finished work appears on AI tasks.
+5. Speech to text, not built: the web's Voice Lab transcript comes from the browser's speech recognition; mobile would need a native speech-recognition package (none is listed today).
 
 Waiting from 2026-11-01 (ops branch):
 1. Developer: on PR #11, dismiss the CodeQL alert at `backend/src/auth/security.ts:87` as a false positive (input is the stored bcrypt hash, used only to detect password changes); DeepSource JavaScript findings are unread. This is the deploy that finally lets the service worker install, so open tabs start updating.
