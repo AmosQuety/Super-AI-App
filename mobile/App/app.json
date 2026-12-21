@@ -20,6 +20,12 @@
         {
           "cameraPermission": "Xemora uses the camera for Face ID and the Face Playground."
         }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Xemora uses the microphone for Voice ID and voice cloning."
+        }
       ]
     ],
     "orientation": "portrait",

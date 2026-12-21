@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { AuthScreen } from '../../components/auth/auth-screen';
+import { VoiceSignIn } from '../../components/auth/voice-sign-in';
 import { FaceCapture } from '../../components/face/face-capture';
 import { PasswordInput } from '../../components/auth/password-input';
 import { Button } from '../../components/ui/button';
@@ -14,9 +15,9 @@ import { signInSchema, type SignInFormData } from '../../libs/validation-schemas
 
 export default function SignInScreen() {
   const { showSuccess, showError } = useToast();
-  const { signIn, signInWithFace } = useAuth();
-  const [faceMode, setFaceMode] = useState(false);
-  const [checkingFace, setCheckingFace] = useState(false);
+  const { signIn, signInWithFace, signInWithVoice } = useAuth();
+  const [mode, setMode] = useState<'password' | 'face' | 'voice'>('password');
+  const [checking, setChecking] = useState(false);
   useScreenCaptureBlock('sign-in');
   const form = useZodForm(signInSchema, {});
 
@@ -31,7 +32,7 @@ export default function SignInScreen() {
   };
 
   const onFaceCaptured = async (photoUri: string) => {
-    setCheckingFace(true);
+    setChecking(true);
     try {
       await signInWithFace(photoUri);
       showSuccess('Welcome back!', 'Signed in with Face ID.');
@@ -39,7 +40,23 @@ export default function SignInScreen() {
     } catch (error: any) {
       showError('Face ID did not sign you in', error.message || 'Try again or use your password.');
     } finally {
-      setCheckingFace(false);
+      setChecking(false);
+    }
+  };
+
+  // Resolves false when the server refused, so the caller fetches a new code.
+  const onVoiceRecorded = async (email: string, code: string, recordingUri: string) => {
+    setChecking(true);
+    try {
+      await signInWithVoice(email, code, recordingUri);
+      showSuccess('Welcome back!', 'Signed in with Voice ID.');
+      router.replace('/(tabs)');
+      return true;
+    } catch (error: any) {
+      showError('Voice ID did not sign you in', error.message || 'Try again or use your password.');
+      return false;
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -52,13 +69,19 @@ export default function SignInScreen() {
         label: 'Sign Up',
         href: '/auth/sign-up',
       }}>
-      {faceMode ? (
+      {mode === 'face' ? (
         <FaceCapture
           instruction="Look straight at the camera in good light."
           captureLabel="Sign in"
-          busy={checkingFace}
+          busy={checking}
           onCapture={onFaceCaptured}
-          onCancel={() => setFaceMode(false)}
+          onCancel={() => setMode('password')}
+        />
+      ) : mode === 'voice' ? (
+        <VoiceSignIn
+          busy={checking}
+          onRecorded={onVoiceRecorded}
+          onCancel={() => setMode('password')}
         />
       ) : (
         <Form>
@@ -93,15 +116,26 @@ export default function SignInScreen() {
           />
         </Form>
       )}
-      {faceMode ? null : (
-        <Button
-          testID="sign-in-face"
-          title="Sign in with Face ID"
-          variant="outline"
-          className="mt-3"
-          onPress={() => setFaceMode(true)}
-        />
-      )}
+      {mode === 'password' ? (
+        <View className="mt-3 flex-row gap-3">
+          <Button
+            testID="sign-in-face"
+            title="Face ID"
+            accessibilityLabel="Sign in with Face ID"
+            variant="outline"
+            className="flex-1"
+            onPress={() => setMode('face')}
+          />
+          <Button
+            testID="sign-in-voice"
+            title="Voice ID"
+            accessibilityLabel="Sign in with Voice ID"
+            variant="outline"
+            className="flex-1"
+            onPress={() => setMode('voice')}
+          />
+        </View>
+      ) : null}
     </AuthScreen>
   );
 }

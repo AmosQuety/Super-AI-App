@@ -21,6 +21,8 @@ import {
   SIGN_OUT_OTHER_SESSIONS_MUTATION,
   FACE_SERVICE_STATUS,
   LOGIN_WITH_FACE,
+  GET_VOICE_LOGIN_CHALLENGE,
+  LOGIN_WITH_VOICE,
 } from './graphql/operations';
 
 const authTokenStore: TokenStore = {
@@ -339,6 +341,35 @@ class ApiService {
 
     await storageService.setAuthToken(result.token);
     return { user: result.user, token: result.token };
+  }
+
+  // Voice ID sign-in, step 1: a code to read aloud. The server answers an unknown email and an
+  // account without Voice ID with the same message, so neither can be told apart.
+  async getVoiceLoginChallenge(email: string): Promise<string> {
+    const data = await this.executeQuery<{ getVoiceLoginChallenge: string }>(
+      GET_VOICE_LOGIN_CHALLENGE,
+      { email: email.trim() }
+    );
+    if (!data.getVoiceLoginChallenge) throw new Error('No voice code came back');
+    return data.getVoiceLoginChallenge;
+  }
+
+  // Voice ID sign-in, step 2: the recording of the code, read in the user's voice.
+  async loginWithVoice(
+    email: string,
+    challengeCode: string,
+    audio: FileUpload
+  ): Promise<AuthResponse> {
+    const data = await this.executeMutation<{ loginWithVoice: AuthResponse }>(LOGIN_WITH_VOICE, {
+      email: email.trim(),
+      challengeCode,
+      audio,
+    });
+    if (!data.loginWithVoice?.token || !data.loginWithVoice.user) {
+      throw new Error('Invalid voice login response');
+    }
+    await storageService.setAuthToken(data.loginWithVoice.token);
+    return { user: data.loginWithVoice.user, token: data.loginWithVoice.token };
   }
 
   // Utility Methods

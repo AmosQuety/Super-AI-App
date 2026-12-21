@@ -140,6 +140,14 @@ export default function ProfileScreen() {
             onPress={() => router.push('/features/account/face-id')}
           />
           <Button
+            testID="profile-voice-id"
+            title="Voice ID"
+            accessibilityHint="Set up or remove signing in with your voice."
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/account/voice-id')}
+          />
+          <Button
             testID="profile-security-activity"
             title="Security activity"
             accessibilityHint="Shows recent sign-ins, failed attempts and account changes."

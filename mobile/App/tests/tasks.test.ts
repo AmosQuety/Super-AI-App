@@ -138,3 +138,10 @@ test('the spoken summary of a task has kind, status, progress while active, and 
 test('an unparsable date does not produce a broken age', () => {
   assert.equal(timeAgo('not a date'), '');
 });
+
+test('a voice clone task opens the clone screen on that task', () => {
+  assert.equal(
+    taskDestination(task({ id: 'v 1', feature: 'voice_clone' })),
+    '/features/voice/clone?taskId=v%201'
+  );
+});

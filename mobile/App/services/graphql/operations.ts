@@ -312,3 +312,87 @@ export const REMOVE_FACE = gql`
     }
   }
 `;
+
+// ===== Voice ID and voice cloning =====
+
+// A six-digit code to read aloud; the server keeps it for 60 seconds.
+export const GET_VOICE_LOGIN_CHALLENGE = gql`
+  query GetVoiceLoginChallenge($email: String!) {
+    getVoiceLoginChallenge(email: $email)
+  }
+`;
+
+export const LOGIN_WITH_VOICE = gql`
+  mutation LoginWithVoice($email: String!, $challengeCode: String!, $audio: Upload!) {
+    loginWithVoice(email: $email, challengeCode: $challengeCode, audio: $audio) {
+      user {
+        id
+        email
+        name
+        role
+        avatarUrl
+        lastLoginAt
+        isActive
+        hasFaceRegistered
+        createdAt
+        updatedAt
+      }
+      token
+    }
+  }
+`;
+
+export const REGISTER_VOICE = gql`
+  mutation RegisterVoice($referenceAudio: Upload!) {
+    registerVoice(referenceAudio: $referenceAudio) {
+      success
+      message
+      error
+    }
+  }
+`;
+
+export const REMOVE_VOICE = gql`
+  mutation RemoveVoice {
+    removeVoice {
+      success
+      message
+    }
+  }
+`;
+
+export const CLONE_VOICE = gql`
+  mutation CloneVoice($text: String!, $referenceAudio: Upload) {
+    cloneVoice(text: $text, referenceAudio: $referenceAudio) {
+      success
+      jobId
+      status
+      error
+    }
+  }
+`;
+
+export const GET_VOICE_JOB_STATUS = gql`
+  query GetVoiceJobStatus($jobId: String!) {
+    getVoiceJobStatus(jobId: $jobId) {
+      status
+      success
+      audioUrl
+      error
+      message
+    }
+  }
+`;
+
+// A voice clone task, to pick up its job again from the AI tasks list.
+export const GET_VOICE_CLONE_TASK = gql`
+  query GetVoiceCloneTask($id: ID!) {
+    task(id: $id) {
+      id
+      feature
+      status
+      metadata
+      resultReference
+    }
+  }
+`;

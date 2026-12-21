@@ -17,6 +17,8 @@ interface AuthContextType {
   signIn: (credentials: AuthCredentials) => Promise<void>;
   // Signs in with a photo of the face (a file on the device).
   signInWithFace: (photoUri: string) => Promise<void>;
+  // Signs in with a recording of the user reading the challenge code aloud.
+  signInWithVoice: (email: string, challengeCode: string, recordingUri: string) => Promise<void>;
   signUp: (credentials: AuthCredentials & { name: string }) => Promise<void>;
   signOut: () => Promise<void>;
   // Resolves true when the update was applied to the current session, false when the user
@@ -129,6 +131,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInWithVoice = async (email: string, challengeCode: string, recordingUri: string) => {
+    try {
+      setIsLoading(true);
+      const response = await apiService.loginWithVoice(
+        email,
+        challengeCode,
+        deviceFileUpload(recordingUri, 'voice', 'audio/m4a')
+      );
+      setUser(response.user);
+      await storageService.setUser(response.user);
+    } catch (error) {
+      logUnexpected('Voice sign in', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const signUp = async (credentials: AuthCredentials & { name: string }) => {
     try {
       setIsLoading(true);
@@ -207,6 +227,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated: !!user,
     signIn,
     signInWithFace,
+    signInWithVoice,
     signUp,
     signOut,
     updateProfile,
