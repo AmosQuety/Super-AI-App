@@ -125,3 +125,9 @@ export function findSavedExchange<T extends StoredMessage>(
   }
   return null;
 }
+
+// A message shown while it is still on its way has a temporary id and nothing on the server
+// to copy or delete yet.
+export function isPendingMessage(id: string): boolean {
+  return id.startsWith('temp-');
+}

@@ -5,6 +5,7 @@ import {
   describeLoadFailure,
   describeSendFailure,
   findSavedExchange,
+  isPendingMessage,
   releaseFirstMessage,
   savedContentFor,
   titleFromMessage,
@@ -195,4 +196,9 @@ test('a file sent with no text is matched by the marker the server stores', () =
     findSavedExchange(history, known, savedContentFor('', 'report.pdf'))?.userMessage.id,
     'm3'
   );
+});
+
+test('only messages the server has saved can be copied or deleted', () => {
+  assert.equal(isPendingMessage('temp-1734789000000'), true);
+  assert.equal(isPendingMessage('cmj2x9k0a0001'), false);
 });

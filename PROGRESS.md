@@ -17,6 +17,8 @@ Branch `mobile-parity/security-center` (2026-12-21, pushed, not merged): (1) Sec
 
 Checked on 2026-12-21 in a cloud workspace, without an emulator: `tsc`, eslint (the one old warning), prettier, `npm test` (new `test:security`, new Retry tests in `test:chat`), backend `npm run test:clients` (75 documents, the new query included), and an Android JS bundle with `npx expo export --platform android`. NOT seen on a device: the Security activity screen in dark and light, the Profile button, a real Retry after a dropped connection; no Argent flow recorded.
 
+Branch `mobile-parity/chat-delete-message` (2026-12-21, stacked on `mobile-parity/security-center`, pushed, not merged): long press on a saved chat message offers Copy and Delete; Delete asks again, then calls `DeleteMessage` and removes it from the screen. Decision: the web only hides a deleted message until the page reloads; mobile deletes it on the server, since that mutation already checks the owner. Checked as above (76 client documents); NOT seen on a device. The uncommitted chat formatting on the developer's machine touches the same message bubble, so expect a small merge conflict in `app/features/chats/[id].tsx`.
+
 Mobile still lacks: face and voice sign-in and enrolment, chat document upload and knowledge base, voice recording/transcription and cloning, Face Playground, push.
 
 ## Next

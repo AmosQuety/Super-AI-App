@@ -11,7 +11,9 @@ import {
   Platform,
   ActivityIndicator,
   Image,
+  Pressable,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { gql } from '@apollo/client';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { useLocalSearchParams } from 'expo-router';
@@ -23,14 +25,22 @@ import {
   describeLoadFailure,
   describeSendFailure,
   findSavedExchange,
+  isPendingMessage,
   savedContentFor,
   type SendFailure,
 } from '../../../libs/chat-start';
 import { useAppTheme } from '../../../hooks/use-app-theme';
 import { ChatWelcome } from '../../../components/chat/chat-welcome';
 import { GradientFill } from '../../../components/brand/gradient-fill';
+import { useToast } from '../../../components/ui/toast';
 
 // GraphQL operations
+const DELETE_MESSAGE = gql`
+  mutation DeleteMessage($messageId: ID!) {
+    deleteMessage(messageId: $messageId)
+  }
+`;
+
 const GET_CHAT_HISTORY = gql`
   query GetChatHistory($chatId: ID!, $limit: Int, $offset: Int) {
     chatHistory(chatId: $chatId, limit: $limit, offset: $offset) {
@@ -163,6 +173,69 @@ function ChatDetailScreen() {
       usedCustomResponse: boolean;
     };
   }>(SEND_MESSAGE_WITH_RESPONSE);
+
+  const [deleteMessageMutation] = useMutation<{ deleteMessage: boolean }>(DELETE_MESSAGE);
+  const { showSuccess, showError } = useToast();
+  // Ids being deleted right now, so a second long press cannot send a second delete.
+  const deletingIdsRef = useRef(new Set<string>());
+
+  const deleteMessage = useCallback(
+    async (messageId: string) => {
+      if (deletingIdsRef.current.has(messageId)) return;
+      deletingIdsRef.current.add(messageId);
+      try {
+        const { data: result } = await deleteMessageMutation({ variables: { messageId } });
+        if (!result?.deleteMessage) throw new Error('The server did not delete the message');
+        setAllMessages((prev) => prev.filter((msg) => msg.id !== messageId));
+        // History cached for this chat still holds the message; read it again next time.
+        refetch().catch(() => undefined);
+        showSuccess('Message deleted');
+      } catch (error) {
+        console.warn('Deleting a message failed:', error);
+        showError('Could not delete the message', 'Check your connection and try again.');
+      } finally {
+        deletingIdsRef.current.delete(messageId);
+      }
+    },
+    [deleteMessageMutation, refetch, showSuccess, showError]
+  );
+
+  // Long press on a message: copy its text, or delete it from the chat for good (as on the web,
+  // but the web only hides it until the page reloads; here the server deletes it).
+  const openMessageActions = useCallback(
+    (item: Message) => {
+      if (isPendingMessage(item.id)) return;
+      const buttons: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] =
+        [];
+      if (item.content) {
+        buttons.push({
+          text: 'Copy',
+          onPress: () => {
+            Clipboard.setStringAsync(item.content)
+              .then(() => showSuccess('Copied'))
+              .catch(() => showError('Could not copy the message'));
+          },
+        });
+      }
+      buttons.push({
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          Alert.alert('Delete this message?', 'It is removed from this chat for good.', [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Delete',
+              style: 'destructive',
+              onPress: () => void deleteMessage(item.id),
+            },
+          ]);
+        },
+      });
+      buttons.push({ text: 'Cancel', style: 'cancel' });
+      Alert.alert(item.role === 'user' ? 'Your message' : 'Assistant reply', undefined, buttons);
+    },
+    [deleteMessage, showSuccess, showError]
+  );
 
   const hasMore = data?.chatHistory?.hasMore || false;
 
@@ -379,7 +452,7 @@ function ChatDetailScreen() {
 
   const renderMessage = ({ item }: { item: Message }) => {
     const isUser = item.role === 'user';
-    const isTemp = item.id.startsWith('temp-');
+    const isTemp = isPendingMessage(item.id);
 
     return (
       <View className={`mx-4 my-2 flex-row text-lg ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -394,7 +467,22 @@ function ChatDetailScreen() {
           </View>
         )}
 
-        <View
+        <Pressable
+          testID="chat-message"
+          onLongPress={isTemp ? undefined : () => openMessageActions(item)}
+          delayLongPress={350}
+          accessibilityHint={isTemp ? undefined : 'Long press to copy or delete'}
+          accessibilityActions={
+            isTemp
+              ? undefined
+              : [
+                  { name: 'longpress', label: 'Copy or delete' },
+                  { name: 'activate', label: 'Copy or delete' },
+                ]
+          }
+          onAccessibilityAction={() => {
+            if (!isTemp) openMessageActions(item);
+          }}
           className={`max-w-[75%] rounded-2xl px-4 py-3 ${
             isUser
               ? 'overflow-hidden rounded-br-md bg-action'
@@ -466,7 +554,7 @@ function ChatDetailScreen() {
               <Ionicons name="checkmark-done" size={14} color="white" style={{ marginLeft: 4 }} />
             )}
           </View>
-        </View>
+        </Pressable>
 
         {/* User Avatar */}
         {isUser && (
