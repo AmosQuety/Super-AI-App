@@ -1,0 +1,69 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import {
+  MAX_DOCUMENT_BYTES,
+  activeDocumentIds,
+  anyProcessing,
+  documentProblem,
+  documentStatus,
+  nextSelection,
+  statusText,
+} from '../libs/documents';
+
+test('the same files as on the web can be added', () => {
+  assert.equal(documentProblem({ name: 'tax.pdf', type: 'application/pdf', size: 1000 }), null);
+  assert.equal(
+    documentProblem({ name: 'notes.md', type: 'application/octet-stream', size: 10 }),
+    null
+  );
+  assert.equal(documentProblem({ name: 'Report.DOCX', type: null, size: 10 }), null);
+  assert.match(
+    documentProblem({ name: 'photo.jpg', type: 'image/jpeg', size: 10 }) ?? '',
+    /Only PDF/
+  );
+  assert.match(
+    documentProblem({ name: 'big.pdf', type: 'application/pdf', size: MAX_DOCUMENT_BYTES + 1 }) ??
+      '',
+    /15 MB/
+  );
+});
+
+test('statuses are read safely and in plain words', () => {
+  assert.equal(documentStatus('READY'), 'ready');
+  assert.equal(documentStatus('failed'), 'failed');
+  assert.equal(documentStatus('PROCESSING'), 'processing');
+  assert.equal(documentStatus('uploaded'), 'processing');
+  assert.equal(statusText('ready'), 'Ready');
+  assert.equal(statusText('FAILED'), 'Could not be read');
+  assert.equal(statusText('queued'), 'Reading...');
+  assert.equal(anyProcessing([{ id: 'a', filename: 'a', status: 'ready' }]), false);
+  assert.equal(anyProcessing([{ id: 'a', filename: 'a', status: 'PROCESSING' }]), true);
+});
+
+test('a document that becomes ready is switched on, choices on known ones are kept', () => {
+  const docs = [
+    { id: 'a', filename: 'a.pdf', status: 'READY' },
+    { id: 'b', filename: 'b.pdf', status: 'READY' },
+    { id: 'c', filename: 'c.pdf', status: 'PROCESSING' },
+  ];
+  const first = nextSelection(new Set(), new Set(), docs);
+  assert.deepEqual([...first.selected].sort(), ['a', 'b']);
+
+  // The person switches b off; on the next poll c becomes ready.
+  const second = nextSelection(new Set(['a']), first.seenReady, [
+    docs[0],
+    docs[1],
+    { id: 'c', filename: 'c.pdf', status: 'READY' },
+  ]);
+  assert.deepEqual([...second.selected].sort(), ['a', 'c']);
+});
+
+test('a message is sent only with documents that are switched on and ready', () => {
+  const docs = [
+    { id: 'a', filename: 'a.pdf', status: 'READY' },
+    { id: 'b', filename: 'b.pdf', status: 'FAILED' },
+    { id: 'c', filename: 'c.pdf', status: 'READY' },
+  ];
+  assert.deepEqual(activeDocumentIds(new Set(['a', 'b']), docs), ['a']);
+  assert.deepEqual(activeDocumentIds(new Set(['gone']), docs), []);
+});

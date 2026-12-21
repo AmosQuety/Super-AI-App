@@ -33,6 +33,8 @@ import { useAppTheme } from '../../../hooks/use-app-theme';
 import { ChatWelcome } from '../../../components/chat/chat-welcome';
 import { GradientFill } from '../../../components/brand/gradient-fill';
 import { useToast } from '../../../components/ui/toast';
+import { KnowledgeSheet } from '../../../components/chat/knowledge-sheet';
+import { useKnowledgeDocuments } from '../../../hooks/use-knowledge-documents';
 
 // GraphQL operations
 const DELETE_MESSAGE = gql`
@@ -67,6 +69,7 @@ const SEND_MESSAGE_WITH_RESPONSE = gql`
     $fileName: String
     $fileUri: String
     $fileMimeType: String
+    $activeDocumentIds: [ID!]
   ) {
     sendMessageWithResponse(
       chatId: $chatId
@@ -75,6 +78,7 @@ const SEND_MESSAGE_WITH_RESPONSE = gql`
       fileName: $fileName
       fileUri: $fileUri
       fileMimeType: $fileMimeType
+      activeDocumentIds: $activeDocumentIds
     ) {
       userMessage {
         id
@@ -148,6 +152,11 @@ function ChatDetailScreen() {
   const [isProcessingFile, setIsProcessingFile] = useState(false);
 
   const { pickFile } = useFilePicker();
+  const knowledge = useKnowledgeDocuments();
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
+  // Read when a message is sent, so deliver does not change each time a document is switched.
+  const activeDocIdsRef = useRef<string[]>([]);
+  activeDocIdsRef.current = knowledge.activeIds;
 
   // Get initial messages
   const { data, loading, error, refetch, fetchMore } = useQuery<{
@@ -344,6 +353,9 @@ function ChatDetailScreen() {
         const messagePayload = {
           chatId,
           content: userMessage || '',
+          ...(activeDocIdsRef.current.length > 0 && {
+            activeDocumentIds: activeDocIdsRef.current,
+          }),
           ...(processedFile &&
             processedFile.fileUrl && {
               imageUrl: processedFile.type === 'image' ? processedFile.fileUrl : undefined,
@@ -740,6 +752,23 @@ function ChatDetailScreen() {
       {/* Input Area - FIXED FOR KEYBOARD. Not shown for a chat that no longer exists. */}
       {chatIsGone ? null : (
         <View className="mb-12 border-t border-edge bg-surface px-4 py-3">
+          <TouchableOpacity
+            testID="chat-knowledge"
+            onPress={() => setKnowledgeOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              knowledge.activeIds.length > 0
+                ? `Knowledge documents, ${knowledge.activeIds.length} in use`
+                : 'Knowledge documents, none in use'
+            }
+            className="mb-2 min-h-[32px] flex-row items-center self-start rounded-full bg-raised px-3">
+            <Ionicons name="library-outline" size={14} color={palette.inkMuted} />
+            <Text className="ml-1.5 text-xs font-semibold text-ink-muted">
+              {knowledge.activeIds.length > 0
+                ? `Knowledge: ${knowledge.activeIds.length} on`
+                : 'Knowledge'}
+            </Text>
+          </TouchableOpacity>
           <View className="flex-row items-end">
             {/* Attach Button */}
             <TouchableOpacity
@@ -793,6 +822,16 @@ function ChatDetailScreen() {
           </View>
         </View>
       )}
+      <KnowledgeSheet
+        visible={knowledgeOpen}
+        onClose={() => setKnowledgeOpen(false)}
+        documents={knowledge.documents}
+        loading={knowledge.loading}
+        selected={knowledge.selected}
+        onToggle={knowledge.toggle}
+        onUpload={knowledge.upload}
+        uploading={knowledge.uploading}
+      />
     </KeyboardAvoidingView>
   );
 }

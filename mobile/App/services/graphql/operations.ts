@@ -396,3 +396,29 @@ export const GET_VOICE_CLONE_TASK = gql`
     }
   }
 `;
+
+// ===== Chat knowledge documents =====
+
+export const GET_KNOWLEDGE_DOCUMENTS = gql`
+  query GetKnowledgeDocuments {
+    me {
+      id
+      documents {
+        id
+        filename
+        status
+        updatedAt
+      }
+    }
+  }
+`;
+
+export const UPLOAD_DOCUMENT = gql`
+  mutation UploadDocument($file: Upload!) {
+    uploadDocument(file: $file) {
+      success
+      message
+      documentId
+    }
+  }
+`;
