@@ -56,3 +56,31 @@ export function crowdSummary(matches: number | null | undefined): string {
   if (count === 1) return 'Found 1 match in the group photo.';
   return `Found ${count} matches in the group photo.`;
 }
+
+export interface WorkspaceSummary {
+  id: string;
+  name: string;
+  isDefault?: boolean | null;
+}
+
+// The workspace to open with: the one already chosen if it still exists, else the default one,
+// else the first.
+export function pickWorkspace<T extends WorkspaceSummary>(
+  workspaces: T[],
+  currentId: string | null
+): T | null {
+  if (currentId) {
+    const current = workspaces.find((workspace) => workspace.id === currentId);
+    if (current) return current;
+  }
+  return workspaces.find((workspace) => workspace.isDefault) ?? workspaces[0] ?? null;
+}
+
+// The server reports a match as "Match Found: <name> (<confidence>%)".
+export function matchConfidence(message: string | null | undefined): number | null {
+  if (!message) return null;
+  const found = /\(([\d.]+)%\)/.exec(message);
+  if (!found) return null;
+  const value = Number.parseFloat(found[1]);
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : null;
+}

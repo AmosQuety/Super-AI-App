@@ -30,6 +30,13 @@ const TOOLS: { title: string; subtitle: string; summary: string; icon: IconName;
     icon: 'scan-outline',
     route: '/features/playground/crowd',
   },
+  {
+    title: 'Characters',
+    subtitle: 'Teach it faces',
+    summary: 'Add people to a workspace, then test whether the AI recognises them.',
+    icon: 'id-card-outline',
+    route: '/features/playground/characters',
+  },
 ];
 
 export default function PlaygroundScreen() {

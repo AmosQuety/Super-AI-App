@@ -8,6 +8,7 @@ export default function PlaygroundLayout() {
       <Stack.Screen name="mirror" options={{ title: 'Magic Mirror' }} />
       <Stack.Screen name="twins" options={{ title: 'Twin-O-Meter' }} />
       <Stack.Screen name="crowd" options={{ title: 'Crowd Scanner' }} />
+      <Stack.Screen name="characters" options={{ title: 'Characters' }} />
     </Stack>
   );
 }

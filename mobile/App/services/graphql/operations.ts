@@ -465,3 +465,50 @@ export const FIND_FACE_IN_CROWD = gql`
     }
   }
 `;
+
+export const GET_WORKSPACES_WITH_FACES = gql`
+  query GetWorkspacesWithFaces {
+    myWorkspaces {
+      id
+      name
+      isDefault
+      faceCount
+      faces {
+        id
+        name
+        imageUrl
+        createdAt
+      }
+    }
+  }
+`;
+
+export const CREATE_WORKSPACE = gql`
+  mutation CreateWorkspace($name: String!) {
+    createWorkspace(name: $name) {
+      id
+      name
+    }
+  }
+`;
+
+export const ADD_WORKSPACE_CHARACTER = gql`
+  mutation AddWorkspaceCharacter($image: Upload!, $workspaceId: ID!, $name: String!) {
+    addWorkspaceCharacter(image: $image, workspaceId: $workspaceId, name: $name) {
+      success
+      message
+    }
+  }
+`;
+
+export const VERIFY_IN_WORKSPACE = gql`
+  mutation VerifyInWorkspace($image: Upload!, $workspaceId: String!) {
+    verifyFaceInWorkspace(image: $image, workspaceId: $workspaceId) {
+      success
+      message
+      user {
+        name
+      }
+    }
+  }
+`;

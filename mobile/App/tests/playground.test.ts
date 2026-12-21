@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import {
   analysisRows,
   crowdSummary,
+  matchConfidence,
+  pickWorkspace,
   processedImageUri,
   similarityPercent,
   twinVerdict,
@@ -46,4 +48,22 @@ test('the crowd result is told in a sentence', () => {
   assert.equal(crowdSummary(1), 'Found 1 match in the group photo.');
   assert.equal(crowdSummary(3), 'Found 3 matches in the group photo.');
   assert.equal(crowdSummary(null), 'The face was not found in the group photo.');
+});
+
+test('the chosen workspace is kept, else the default one, else the first', () => {
+  const list = [
+    { id: 'a', name: 'Friends' },
+    { id: 'b', name: 'Family', isDefault: true },
+  ];
+  assert.equal(pickWorkspace(list, 'a')?.id, 'a');
+  assert.equal(pickWorkspace(list, 'gone')?.id, 'b');
+  assert.equal(pickWorkspace(list, null)?.id, 'b');
+  assert.equal(pickWorkspace([{ id: 'x', name: 'Only' }], null)?.id, 'x');
+  assert.equal(pickWorkspace([], null), null);
+});
+
+test('the match confidence is read from the server message', () => {
+  assert.equal(matchConfidence('Match Found: Amos (97.6%)'), 98);
+  assert.equal(matchConfidence('No Match Found in this workspace.'), null);
+  assert.equal(matchConfidence(null), null);
 });

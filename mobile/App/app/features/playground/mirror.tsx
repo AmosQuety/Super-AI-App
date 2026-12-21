@@ -51,7 +51,9 @@ export default function MagicMirrorScreen() {
               <Text className="text-base font-semibold text-ink">{row.value}</Text>
             </View>
           ))}
-          <Text className="mt-3 text-xs text-ink-subtle">These are the AI&apos;s guesses, for fun.</Text>
+          <Text className="mt-3 text-xs text-ink-subtle">
+            These are the AI&apos;s guesses, for fun.
+          </Text>
           <Button
             title="Try again"
             variant="outline"

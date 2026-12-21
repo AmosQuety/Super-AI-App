@@ -27,7 +27,9 @@ Branch `mobile-parity/chat-documents` (2026-12-21, stacked on `mobile-parity/voi
 
 Branch `mobile-parity/face-playground` (2026-12-21, stacked on `mobile-parity/chat-documents`, pushed, not merged): Home has a fourth card, Face Playground (`app/features/playground`), with the web's three face tools: Magic Mirror (selfie, `AnalyzeFace`: age, gender and mood shown as guesses), Twin-O-Meter (two photos from camera or gallery, `CompareFaces`: match or not and a similarity bar) and Crowd Scanner (a face and a group photo, `FindFaceInCrowd`: number of matches and the marked group photo). Photos are sent at 60 percent quality (the web compresses before upload). Logic in `libs/playground.ts` (tested); `components/playground/photo-slot.tsx`. Decisions: a similarity of 1 or less is read as a fraction, anything above as a percentage (the web shows the number as a percentage); the engine's error text is not shown. Not built: the web's characters and workspaces (CharacterManager, WorkspaceSelector) and the mini games (Pong, Snake). NOT seen on a device: camera, gallery, any result.
 
-Mobile still lacks: voice transcription (speech to text), the Playground's characters, workspaces and mini games, push notifications.
+Branch `mobile-parity/playground-characters` (2026-12-21, stacked on `mobile-parity/face-playground`, pushed, not merged): Face Playground has a fourth tool, Characters (`app/features/playground/characters.tsx`), the web's CharacterManager and WorkspaceSelector: pick or make a workspace (`CreateWorkspace`), see its people, add a named person with a photo (`AddWorkspaceCharacter`) and test a photo against the workspace (`VerifyInWorkspace`, confidence read from the server's "Match Found: name (n%)" text). The web's mini games (Snake, Pong, `MiniGameLobby`) are not reachable from any web page, so they were left out. NOT seen on a device.
+
+Mobile still lacks: voice transcription (speech to text), push notifications.
 
 ## Next
 1. Developer: check Security activity and Retry on a device, then merge `mobile-parity/security-center`.
