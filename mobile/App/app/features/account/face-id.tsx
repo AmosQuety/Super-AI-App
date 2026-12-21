@@ -2,6 +2,7 @@
 // Face ID: set up, update or turn off signing in with your face, as in the web app's settings.
 import { useMutation, useQuery } from '@apollo/client/react';
 import { Ionicons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { FaceCapture } from '../../../components/face/face-capture';
@@ -29,7 +30,10 @@ export default function FaceIdScreen() {
   const { palette } = useAppTheme();
   const { showSuccess, showError } = useToast();
   const showSaveFailure = useSaveFailureToast();
-  const [capturing, setCapturing] = useState(false);
+  // Opened right after sign-up: a short welcome, and a way to skip.
+  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
+  const isWelcome = welcome === '1';
+  const [capturing, setCapturing] = useState(isWelcome);
 
   const { data, loading, refetch } = useQuery<BiometricStatus>(BIOMETRIC_STATUS, {
     fetchPolicy: 'cache-and-network',
@@ -55,6 +59,7 @@ export default function FaceIdScreen() {
           'You can sign in with your face.'
         );
         refetch().catch(() => undefined);
+        if (isWelcome && router.canGoBack()) router.back();
       } else {
         showError(
           'Face ID was not set up',
@@ -91,6 +96,23 @@ export default function FaceIdScreen() {
 
   return (
     <ScrollView className="flex-1 bg-page" contentContainerClassName="p-6">
+      {isWelcome ? (
+        <View testID="face-id-welcome" className="mb-4">
+          <Text className="text-xl font-bold text-ink">One last step</Text>
+          <Text className="mt-1 text-sm text-ink-muted">
+            Set up Face ID now to sign in by looking at your phone, or skip and do it later in
+            Profile.
+          </Text>
+          <Button
+            testID="face-id-skip"
+            title="Skip for now"
+            variant="outline"
+            className="mt-3"
+            disabled={saving}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+          />
+        </View>
+      ) : null}
       <View className="rounded-2xl border border-edge bg-surface p-5">
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center">

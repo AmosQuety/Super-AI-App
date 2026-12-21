@@ -21,6 +21,8 @@ export default function SignUpScreen() {
       await signUp(data);
       showSuccess('Welcome!', 'Your account has been created successfully.');
       router.replace('/(tabs)');
+      // As on the web, offer Face ID straight away; the screen has Skip for now.
+      router.push('/features/account/face-id?welcome=1');
     } catch (error: any) {
       showError('Sign up failed', error.message || 'Please try again.');
     }
