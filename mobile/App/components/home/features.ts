@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { Image, MessageSquare, Mic } from 'lucide-react-native';
+import { Image, MessageSquare, Mic, ScanFace } from 'lucide-react-native';
 import type { ComponentType } from 'react';
 import type { Palette } from '../../libs/theme';
 
@@ -51,5 +51,16 @@ export const FEATURES: Feature[] = [
     Icon: Mic,
     hue: 'amber',
     tintClasses: 'border-tint-amber/30 bg-tint-amber/10',
+  },
+  {
+    category: 'Playground',
+    title: 'Face Playground',
+    summary: 'Guess an age, compare two faces or find a face in a crowd.',
+    openLabel: 'Open Face Playground: face AI experiments',
+    route: '/features/playground',
+    shortcut: { label: 'Magic Mirror', route: '/features/playground/mirror' },
+    Icon: ScanFace,
+    hue: 'success',
+    tintClasses: 'border-success/30 bg-success/10',
   },
 ];
