@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { AuthScreen } from '../../components/auth/auth-screen';
+import { FaceCapture } from '../../components/face/face-capture';
 import { PasswordInput } from '../../components/auth/password-input';
 import { Button } from '../../components/ui/button';
 import { Form, FormField } from '../../components/ui/form';
@@ -12,7 +14,9 @@ import { signInSchema, type SignInFormData } from '../../libs/validation-schemas
 
 export default function SignInScreen() {
   const { showSuccess, showError } = useToast();
-  const { signIn } = useAuth();
+  const { signIn, signInWithFace } = useAuth();
+  const [faceMode, setFaceMode] = useState(false);
+  const [checkingFace, setCheckingFace] = useState(false);
   useScreenCaptureBlock('sign-in');
   const form = useZodForm(signInSchema, {});
 
@@ -26,6 +30,19 @@ export default function SignInScreen() {
     }
   };
 
+  const onFaceCaptured = async (photoUri: string) => {
+    setCheckingFace(true);
+    try {
+      await signInWithFace(photoUri);
+      showSuccess('Welcome back!', 'Signed in with Face ID.');
+      router.replace('/(tabs)');
+    } catch (error: any) {
+      showError('Face ID did not sign you in', error.message || 'Try again or use your password.');
+    } finally {
+      setCheckingFace(false);
+    }
+  };
+
   return (
     <AuthScreen
       title="Welcome Back"
@@ -35,37 +52,56 @@ export default function SignInScreen() {
         label: 'Sign Up',
         href: '/auth/sign-up',
       }}>
-      <Form>
-        <View className="mb-2">
-          <Text className="mb-2 text-sm font-medium text-ink-muted">Email Address</Text>
-          <FormField
-            control={form.control}
-            name="email"
-            placeholder="Enter your email"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-          />
-        </View>
-
-        <View className="mb-2">
-          <Text className="mb-2 text-sm font-medium text-ink-muted">Password</Text>
-          <PasswordInput
-            control={form.control}
-            name="password"
-            placeholder="Enter your password"
-            autoComplete="current-password"
-          />
-        </View>
-
-        <Button
-          title="Sign In"
-          onPress={form.handleSubmit(onSubmit)}
-          disabled={!form.formState.isValid || form.formState.isSubmitting}
-          loading={form.formState.isSubmitting}
+      {faceMode ? (
+        <FaceCapture
+          instruction="Look straight at the camera in good light."
+          captureLabel="Sign in"
+          busy={checkingFace}
+          onCapture={onFaceCaptured}
+          onCancel={() => setFaceMode(false)}
         />
-      </Form>
+      ) : (
+        <Form>
+          <View className="mb-2">
+            <Text className="mb-2 text-sm font-medium text-ink-muted">Email Address</Text>
+            <FormField
+              control={form.control}
+              name="email"
+              placeholder="Enter your email"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+            />
+          </View>
+
+          <View className="mb-2">
+            <Text className="mb-2 text-sm font-medium text-ink-muted">Password</Text>
+            <PasswordInput
+              control={form.control}
+              name="password"
+              placeholder="Enter your password"
+              autoComplete="current-password"
+            />
+          </View>
+
+          <Button
+            title="Sign In"
+            onPress={form.handleSubmit(onSubmit)}
+            disabled={!form.formState.isValid || form.formState.isSubmitting}
+            loading={form.formState.isSubmitting}
+          />
+        </Form>
+      )}
+      {faceMode ? null : (
+        <Button
+          testID="sign-in-face"
+          title="Sign in with Face ID"
+          variant="outline"
+          className="mt-3"
+          onPress={() => setFaceMode(true)}
+        />
+      )}
     </AuthScreen>
   );
 }

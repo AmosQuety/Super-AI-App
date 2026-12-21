@@ -132,6 +132,14 @@ export default function ProfileScreen() {
             onPress={() => router.push('/features/account/change-password')}
           />
           <Button
+            testID="profile-face-id"
+            title="Face ID"
+            accessibilityHint="Set up or turn off signing in with your face."
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/account/face-id')}
+          />
+          <Button
             testID="profile-security-activity"
             title="Security activity"
             accessibilityHint="Shows recent sign-ins, failed attempts and account changes."

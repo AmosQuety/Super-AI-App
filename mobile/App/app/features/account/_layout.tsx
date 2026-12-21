@@ -7,6 +7,7 @@ export default function AccountLayout() {
       <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
       <Stack.Screen name="edit-name" options={{ title: 'Edit name' }} />
       <Stack.Screen name="assistant-settings" options={{ title: 'Assistant settings' }} />
+      <Stack.Screen name="face-id" options={{ title: 'Face ID' }} />
     </Stack>
   );
 }

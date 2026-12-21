@@ -281,3 +281,34 @@ export const UPDATE_PREFERENCES = gql`
     }
   }
 `;
+
+// ===== Face ID =====
+
+// Whether this account has a face or a voice set up for sign-in.
+export const BIOMETRIC_STATUS = gql`
+  query BiometricStatus {
+    me {
+      id
+      hasFaceRegistered
+      hasVoiceRegistered
+    }
+  }
+`;
+
+export const REGISTER_USER_FACE = gql`
+  mutation RegisterUserFace($image: Upload!) {
+    registerUserFace(image: $image) {
+      success
+      message
+    }
+  }
+`;
+
+export const REMOVE_FACE = gql`
+  mutation RemoveFace {
+    removeFace {
+      success
+      message
+    }
+  }
+`;

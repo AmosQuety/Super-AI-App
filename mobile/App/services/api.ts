@@ -8,6 +8,7 @@ import { Config } from '../libs/config';
 import { AuthCredentials, AuthResponse, Chat, User } from '../libs/types';
 import { replaceTokenIfSessionUnchanged, TokenStore, TokenSwapResult } from '../libs/token-swap';
 import { storageService } from './storage';
+import type { FileUpload } from '../libs/uploads';
 import { apolloClient } from '../libs/apollo-client';
 import {
   GET_CHATS,
@@ -320,18 +321,24 @@ class ApiService {
     }
   }
 
-  async loginWithFace(image: unknown): Promise<FaceLoginResult> {
+  // Signs in with a photo of the face. A face the server does not recognise, or a face service
+  // that is offline, is answered with success false and a message for the user, not an error.
+  async loginWithFace(image: FileUpload): Promise<AuthResponse> {
     const data = await this.executeMutation<{ loginWithFace: FaceLoginResult }>(LOGIN_WITH_FACE, {
       image,
     });
-    if (!data.loginWithFace) {
+    const result = data.loginWithFace;
+    if (!result) {
       throw new Error('Invalid face login response');
     }
-
-    if (data.loginWithFace.token) {
-      await storageService.setAuthToken(data.loginWithFace.token);
+    if (!result.success || !result.token || !result.user) {
+      throw new Error(
+        result.message || 'Your face was not recognised. Try again or use your password.'
+      );
     }
-    return data.loginWithFace;
+
+    await storageService.setAuthToken(result.token);
+    return { user: result.user, token: result.token };
   }
 
   // Utility Methods

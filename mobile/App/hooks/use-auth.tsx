@@ -8,12 +8,15 @@ import { onSessionEnded } from '../libs/session-events';
 import type { TokenSwapResult } from '../libs/token-swap';
 import { ApiError, apiService } from '../services/api';
 import { storageService } from '../services/storage';
+import { deviceFileUpload } from '../libs/uploads';
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   signIn: (credentials: AuthCredentials) => Promise<void>;
+  // Signs in with a photo of the face (a file on the device).
+  signInWithFace: (photoUri: string) => Promise<void>;
   signUp: (credentials: AuthCredentials & { name: string }) => Promise<void>;
   signOut: () => Promise<void>;
   // Resolves true when the update was applied to the current session, false when the user
@@ -108,6 +111,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signInWithFace = async (photoUri: string) => {
+    try {
+      setIsLoading(true);
+      const response = await apiService.loginWithFace(
+        deviceFileUpload(photoUri, 'face', 'image/jpeg')
+      );
+      setUser(response.user);
+      await storageService.setUser(response.user);
+    } catch (error) {
+      // A face that was not recognised is routine; only other failures are errors.
+      if (error instanceof ApiError) logUnexpected('Face sign in', error);
+      else console.log('Face sign in was not accepted:', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const signUp = async (credentials: AuthCredentials & { name: string }) => {
     try {
       setIsLoading(true);
@@ -185,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isLoading,
     isAuthenticated: !!user,
     signIn,
+    signInWithFace,
     signUp,
     signOut,
     updateProfile,
