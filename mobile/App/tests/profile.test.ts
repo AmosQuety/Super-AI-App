@@ -5,6 +5,7 @@ import {
   MAX_FREE_TEXT,
   MAX_NAME_LENGTH,
   arePreferencesEqual,
+  emailChangeProblem,
   nameProblem,
   preferencesFromServer,
   preferencesInput,
@@ -98,4 +99,21 @@ test('before the counts load, none is shown as zero', () => {
     voiceJobs: null,
     documents: null,
   });
+});
+
+test('a new email is checked before it is sent', () => {
+  assert.equal(emailChangeProblem('new@example.com', 'old@example.com', 'secret'), null);
+  assert.equal(emailChangeProblem(' New@Example.com ', 'old@example.com', 'secret'), null);
+  assert.equal(
+    emailChangeProblem('not-an-email', 'old@example.com', 'secret'),
+    'Enter a valid email address.'
+  );
+  assert.equal(
+    emailChangeProblem('OLD@example.com', 'old@example.com', 'secret'),
+    'This is already your email.'
+  );
+  assert.equal(
+    emailChangeProblem('new@example.com', 'old@example.com', ''),
+    'Enter your current password to change your email.'
+  );
 });

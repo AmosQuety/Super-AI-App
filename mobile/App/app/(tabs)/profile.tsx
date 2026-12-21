@@ -118,6 +118,13 @@ export default function ProfileScreen() {
             onPress={() => router.push('/features/account/edit-name')}
           />
           <Button
+            testID="profile-change-email"
+            title="Change email"
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/account/change-email')}
+          />
+          <Button
             testID="profile-assistant-settings"
             title="Assistant settings"
             variant="outline"

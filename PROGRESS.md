@@ -29,6 +29,8 @@ Branch `mobile-parity/face-playground` (2026-12-21, stacked on `mobile-parity/ch
 
 Branch `mobile-parity/playground-characters` (2026-12-21, stacked on `mobile-parity/face-playground`, pushed, not merged): Face Playground has a fourth tool, Characters (`app/features/playground/characters.tsx`), the web's CharacterManager and WorkspaceSelector: pick or make a workspace (`CreateWorkspace`), see its people, add a named person with a photo (`AddWorkspaceCharacter`) and test a photo against the workspace (`VerifyInWorkspace`, confidence read from the server's "Match Found: name (n%)" text). The web's mini games (Snake, Pong, `MiniGameLobby`) are not reachable from any web page, so they were left out. NOT seen on a device.
 
+Branch `mobile-parity/change-email` (2026-12-21, stacked on `mobile-parity/playground-characters`, pushed, not merged): Profile, Change email: the new address and the current password (`UpdateProfile` now sends `currentPassword`, as the server requires for an email change and the web's Settings does). Checked before sending by `emailChangeProblem` (tested). NOT seen on a device.
+
 Mobile still lacks: voice transcription (speech to text), push notifications.
 
 ## Next

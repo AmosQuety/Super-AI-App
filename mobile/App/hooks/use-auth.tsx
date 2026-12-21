@@ -23,7 +23,11 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   // Resolves true when the update was applied to the current session, false when the user
   // signed out (or switched accounts) while it was in flight.
-  updateProfile: (updates: { name?: string; email?: string }) => Promise<boolean>;
+  updateProfile: (updates: {
+    name?: string;
+    email?: string;
+    currentPassword?: string;
+  }) => Promise<boolean>;
   changePassword: (
     currentPassword: string,
     newPassword: string
@@ -176,7 +180,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateProfile = async (updates: { name?: string; email?: string }) => {
+  const updateProfile = async (updates: {
+    name?: string;
+    email?: string;
+    currentPassword?: string;
+  }) => {
     try {
       const tokenBefore = await storageService.getAuthToken();
       const updatedUser = await apiService.updateProfile(updates);

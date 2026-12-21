@@ -228,7 +228,12 @@ class ApiService {
     return data.me;
   }
 
-  async updateProfile(updates: { name?: string; email?: string }): Promise<User> {
+  // Changing the email also needs the current password; the server checks it.
+  async updateProfile(updates: {
+    name?: string;
+    email?: string;
+    currentPassword?: string;
+  }): Promise<User> {
     const data = await this.executeMutation<{ updateProfile: User }>(
       UPDATE_PROFILE_MUTATION,
       updates

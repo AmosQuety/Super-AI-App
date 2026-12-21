@@ -85,8 +85,8 @@ export default function EditNameScreen() {
             </Text>
           </View>
           <Text className="mb-6 text-xs text-ink-muted">
-            This is the name the assistant uses for you. Your email cannot be changed in the app
-            yet.
+            This is the name the assistant uses for you. To change your email, use Change email in
+            Profile.
           </Text>
           <Button
             testID="edit-name-save"
