@@ -18,11 +18,14 @@ import { config } from './environment';
 import { isExpectedFailureCode } from './error-codes';
 import { isRejectionForCurrentSession } from './session';
 import { notifySessionEnded } from './session-events';
+import { uploadAwareFetch } from './uploads';
 
 // Create HTTP link
+// Requests that carry a file (fileUpload in libs/uploads.ts) go out as multipart.
 const httpLink = createHttpLink({
   uri: config.GRAPHQL_URL,
   credentials: 'include',
+  fetch: uploadAwareFetch((input, init) => fetch(input, init)),
 });
 
 // Auth link to add token to requests

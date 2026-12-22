@@ -4,7 +4,10 @@ import {
   claimFirstMessage,
   describeLoadFailure,
   describeSendFailure,
+  findSavedExchange,
+  isPendingMessage,
   releaseFirstMessage,
+  savedContentFor,
   titleFromMessage,
 } from '../libs/chat-start';
 
@@ -128,4 +131,74 @@ test('opening a chat never shows the raw text of any other server answer', () =>
   assert.equal(failure.canRetry, true);
   assert.doesNotMatch(failure.message, /limit|variable/i);
   assert.match(failure.message, /could not be opened/i);
+});
+
+const earlier = [
+  { id: 'm1', role: 'user', content: 'Hello' },
+  { id: 'm2', role: 'assistant', content: 'Hi there' },
+];
+const known = new Set(['m1', 'm2']);
+
+test('a failed send the server already answered is found, so Retry does not send it twice', () => {
+  const history = [
+    ...earlier,
+    { id: 'm3', role: 'user', content: 'What is VAT?' },
+    { id: 'm4', role: 'assistant', content: 'VAT is a tax on spending.' },
+  ];
+  const saved = findSavedExchange(history, known, 'What is VAT?');
+  assert.equal(saved?.userMessage.id, 'm3');
+  assert.equal(saved?.aiMessage.id, 'm4');
+});
+
+test('a message saved without a reply is not treated as delivered', () => {
+  const history = [...earlier, { id: 'm3', role: 'user', content: 'What is VAT?' }];
+  assert.equal(findSavedExchange(history, known, 'What is VAT?'), null);
+});
+
+test('the same text sent earlier in the chat does not count as this send', () => {
+  const history = [
+    { id: 'm1', role: 'user', content: 'What is VAT?' },
+    { id: 'm2', role: 'assistant', content: 'VAT is a tax on spending.' },
+  ];
+  assert.equal(findSavedExchange(history, known, 'What is VAT?'), null);
+});
+
+test('a different new message does not count as this send', () => {
+  const history = [
+    ...earlier,
+    { id: 'm3', role: 'user', content: 'Something else' },
+    { id: 'm4', role: 'assistant', content: 'Sure.' },
+  ];
+  assert.equal(findSavedExchange(history, known, 'What is VAT?'), null);
+});
+
+test('the newest matching exchange is the one found', () => {
+  const history = [
+    ...earlier,
+    { id: 'm3', role: 'user', content: 'Again' },
+    { id: 'm4', role: 'assistant', content: 'First' },
+    { id: 'm5', role: 'user', content: 'Again' },
+    { id: 'm6', role: 'assistant', content: 'Second' },
+  ];
+  assert.equal(findSavedExchange(history, known, 'Again')?.aiMessage.id, 'm6');
+  assert.equal(findSavedExchange([], known, 'Again'), null);
+});
+
+test('a file sent with no text is matched by the marker the server stores', () => {
+  assert.equal(savedContentFor('', 'report.pdf'), '[Attached: report.pdf]');
+  assert.equal(savedContentFor('Read this', 'report.pdf'), 'Read this');
+  const history = [
+    ...earlier,
+    { id: 'm3', role: 'user', content: '[Attached: report.pdf]' },
+    { id: 'm4', role: 'assistant', content: 'Here is a summary.' },
+  ];
+  assert.equal(
+    findSavedExchange(history, known, savedContentFor('', 'report.pdf'))?.userMessage.id,
+    'm3'
+  );
+});
+
+test('only messages the server has saved can be copied or deleted', () => {
+  assert.equal(isPendingMessage('temp-1734789000000'), true);
+  assert.equal(isPendingMessage('cmj2x9k0a0001'), false);
 });

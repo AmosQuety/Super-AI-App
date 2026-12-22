@@ -8,6 +8,7 @@ import { Config } from '../libs/config';
 import { AuthCredentials, AuthResponse, Chat, User } from '../libs/types';
 import { replaceTokenIfSessionUnchanged, TokenStore, TokenSwapResult } from '../libs/token-swap';
 import { storageService } from './storage';
+import type { FileUpload } from '../libs/uploads';
 import { apolloClient } from '../libs/apollo-client';
 import {
   GET_CHATS,
@@ -20,6 +21,8 @@ import {
   SIGN_OUT_OTHER_SESSIONS_MUTATION,
   FACE_SERVICE_STATUS,
   LOGIN_WITH_FACE,
+  GET_VOICE_LOGIN_CHALLENGE,
+  LOGIN_WITH_VOICE,
 } from './graphql/operations';
 
 const authTokenStore: TokenStore = {
@@ -225,7 +228,12 @@ class ApiService {
     return data.me;
   }
 
-  async updateProfile(updates: { name?: string; email?: string }): Promise<User> {
+  // Changing the email also needs the current password; the server checks it.
+  async updateProfile(updates: {
+    name?: string;
+    email?: string;
+    currentPassword?: string;
+  }): Promise<User> {
     const data = await this.executeMutation<{ updateProfile: User }>(
       UPDATE_PROFILE_MUTATION,
       updates
@@ -320,18 +328,53 @@ class ApiService {
     }
   }
 
-  async loginWithFace(image: unknown): Promise<FaceLoginResult> {
+  // Signs in with a photo of the face. A face the server does not recognise, or a face service
+  // that is offline, is answered with success false and a message for the user, not an error.
+  async loginWithFace(image: FileUpload): Promise<AuthResponse> {
     const data = await this.executeMutation<{ loginWithFace: FaceLoginResult }>(LOGIN_WITH_FACE, {
       image,
     });
-    if (!data.loginWithFace) {
+    const result = data.loginWithFace;
+    if (!result) {
       throw new Error('Invalid face login response');
     }
-
-    if (data.loginWithFace.token) {
-      await storageService.setAuthToken(data.loginWithFace.token);
+    if (!result.success || !result.token || !result.user) {
+      throw new Error(
+        result.message || 'Your face was not recognised. Try again or use your password.'
+      );
     }
-    return data.loginWithFace;
+
+    await storageService.setAuthToken(result.token);
+    return { user: result.user, token: result.token };
+  }
+
+  // Voice ID sign-in, step 1: a code to read aloud. The server answers an unknown email and an
+  // account without Voice ID with the same message, so neither can be told apart.
+  async getVoiceLoginChallenge(email: string): Promise<string> {
+    const data = await this.executeQuery<{ getVoiceLoginChallenge: string }>(
+      GET_VOICE_LOGIN_CHALLENGE,
+      { email: email.trim() }
+    );
+    if (!data.getVoiceLoginChallenge) throw new Error('No voice code came back');
+    return data.getVoiceLoginChallenge;
+  }
+
+  // Voice ID sign-in, step 2: the recording of the code, read in the user's voice.
+  async loginWithVoice(
+    email: string,
+    challengeCode: string,
+    audio: FileUpload
+  ): Promise<AuthResponse> {
+    const data = await this.executeMutation<{ loginWithVoice: AuthResponse }>(LOGIN_WITH_VOICE, {
+      email: email.trim(),
+      challengeCode,
+      audio,
+    });
+    if (!data.loginWithVoice?.token || !data.loginWithVoice.user) {
+      throw new Error('Invalid voice login response');
+    }
+    await storageService.setAuthToken(data.loginWithVoice.token);
+    return { user: data.loginWithVoice.user, token: data.loginWithVoice.token };
   }
 
   // Utility Methods

@@ -118,6 +118,13 @@ export default function ProfileScreen() {
             onPress={() => router.push('/features/account/edit-name')}
           />
           <Button
+            testID="profile-change-email"
+            title="Change email"
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/account/change-email')}
+          />
+          <Button
             testID="profile-assistant-settings"
             title="Assistant settings"
             variant="outline"
@@ -130,6 +137,30 @@ export default function ProfileScreen() {
             variant="outline"
             className="mt-3"
             onPress={() => router.push('/features/account/change-password')}
+          />
+          <Button
+            testID="profile-face-id"
+            title="Face ID"
+            accessibilityHint="Set up or turn off signing in with your face."
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/account/face-id')}
+          />
+          <Button
+            testID="profile-voice-id"
+            title="Voice ID"
+            accessibilityHint="Set up or remove signing in with your voice."
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/account/voice-id')}
+          />
+          <Button
+            testID="profile-security-activity"
+            title="Security activity"
+            accessibilityHint="Shows recent sign-ins, failed attempts and account changes."
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/security')}
           />
           <Button
             testID="profile-sign-out-others"

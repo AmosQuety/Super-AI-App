@@ -39,6 +39,8 @@ import {
 import { useAppTheme } from '../../../hooks/use-app-theme';
 import { PageHeading } from '../../../components/ui/page-heading';
 import { CurrentSettings } from '../../../components/voice/current-settings';
+import { Button } from '../../../components/ui/button';
+import { router } from 'expo-router';
 
 // Types and Configuration remain the same...
 interface Voice {
@@ -542,6 +544,13 @@ export default function VoiceScreen() {
             title="Voice Tools"
             subtitle="Listen to your text, translate it or summarize it."
             colors={gradients.voiceText}
+          />
+          <Button
+            testID="voice-open-clone"
+            title="Clone your voice"
+            variant="outline"
+            className="mt-4"
+            onPress={() => router.push('/features/voice/clone')}
           />
         </View>
 

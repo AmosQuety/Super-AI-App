@@ -6,9 +6,13 @@ import { useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChatWelcome } from '../../../components/chat/chat-welcome';
+import { KnowledgeButton } from '../../../components/chat/knowledge-button';
+import { KnowledgeSheet } from '../../../components/chat/knowledge-sheet';
 import { MessageComposer } from '../../../components/chat/message-composer';
 import { useAuth } from '../../../hooks/use-auth';
+import { useKnowledgeDocuments } from '../../../hooks/use-knowledge-documents';
 import { titleFromMessage } from '../../../libs/chat-start';
+import { encodeSelection } from '../../../libs/documents';
 
 const CREATE_CHAT = gql`
   mutation CreateChat($userId: ID!, $title: String, $messages: [MessageInput!]!) {
@@ -33,6 +37,9 @@ export default function NewChatScreen() {
   const isCreatingRef = useRef(false);
 
   const [createChat, { loading }] = useMutation<{ createChat: { id: string } }>(CREATE_CHAT);
+  // Documents can be chosen before the first question; the choice goes with the new chat.
+  const knowledge = useKnowledgeDocuments();
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
 
   const startChat = async (text: string) => {
     const firstMessage = text.trim();
@@ -64,7 +71,14 @@ export default function NewChatScreen() {
       if (result.data?.createChat) {
         router.replace({
           pathname: '/features/chats/[id]',
-          params: { id: result.data.createChat.id, firstMessage },
+          params: {
+            id: result.data.createChat.id,
+            firstMessage,
+            // Only when there are documents to choose from; otherwise the chat starts as usual.
+            ...(knowledge.documents.length > 0 && {
+              documents: encodeSelection(knowledge.activeIds),
+            }),
+          },
         });
       } else {
         isCreatingRef.current = false;
@@ -87,12 +101,28 @@ export default function NewChatScreen() {
           <ChatWelcome onSuggestionPress={startChat} disabled={loading} />
         </ScrollView>
         <MessageComposer
+          accessory={
+            <KnowledgeButton
+              activeCount={knowledge.activeIds.length}
+              onPress={() => setKnowledgeOpen(true)}
+            />
+          }
           value={message}
           onChangeText={setMessage}
           onSend={() => startChat(message)}
           isSending={loading}
         />
       </KeyboardAvoidingView>
+      <KnowledgeSheet
+        visible={knowledgeOpen}
+        onClose={() => setKnowledgeOpen(false)}
+        documents={knowledge.documents}
+        loading={knowledge.loading}
+        selected={knowledge.selected}
+        onToggle={knowledge.toggle}
+        onUpload={knowledge.upload}
+        uploading={knowledge.uploading}
+      />
     </SafeAreaView>
   );
 }

@@ -135,3 +135,19 @@ export function usageStats(
     documents: wholeNumber(me?.totalDocuments),
   };
 }
+
+// Checks a new email before it is sent, with the same email rule as the server. The current
+// password is required because the server asks for it before an email changes.
+export function emailChangeProblem(
+  newEmail: string,
+  currentEmail: string | null | undefined,
+  currentPassword: string
+): string | null {
+  const email = newEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a valid email address.';
+  if (currentEmail && email === currentEmail.trim().toLowerCase()) {
+    return 'This is already your email.';
+  }
+  if (!currentPassword) return 'Enter your current password to change your email.';
+  return null;
+}

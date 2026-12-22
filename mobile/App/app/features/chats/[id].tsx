@@ -11,7 +11,9 @@ import {
   Platform,
   ActivityIndicator,
   Image,
+  Pressable,
 } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { gql } from '@apollo/client';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { useLocalSearchParams } from 'expo-router';
@@ -22,13 +24,27 @@ import {
   claimFirstMessage,
   describeLoadFailure,
   describeSendFailure,
+  findSavedExchange,
+  isPendingMessage,
+  savedContentFor,
   type SendFailure,
 } from '../../../libs/chat-start';
 import { useAppTheme } from '../../../hooks/use-app-theme';
 import { ChatWelcome } from '../../../components/chat/chat-welcome';
 import { GradientFill } from '../../../components/brand/gradient-fill';
+import { useToast } from '../../../components/ui/toast';
+import { KnowledgeButton } from '../../../components/chat/knowledge-button';
+import { KnowledgeSheet } from '../../../components/chat/knowledge-sheet';
+import { useKnowledgeDocuments } from '../../../hooks/use-knowledge-documents';
+import { decodeSelection } from '../../../libs/documents';
 
 // GraphQL operations
+const DELETE_MESSAGE = gql`
+  mutation DeleteMessage($messageId: ID!) {
+    deleteMessage(messageId: $messageId)
+  }
+`;
+
 const GET_CHAT_HISTORY = gql`
   query GetChatHistory($chatId: ID!, $limit: Int, $offset: Int) {
     chatHistory(chatId: $chatId, limit: $limit, offset: $offset) {
@@ -55,6 +71,8 @@ const SEND_MESSAGE_WITH_RESPONSE = gql`
     $fileName: String
     $fileUri: String
     $fileMimeType: String
+    $activeDocumentIds: [ID!]
+    $useDocuments: Boolean
   ) {
     sendMessageWithResponse(
       chatId: $chatId
@@ -63,6 +81,8 @@ const SEND_MESSAGE_WITH_RESPONSE = gql`
       fileName: $fileName
       fileUri: $fileUri
       fileMimeType: $fileMimeType
+      activeDocumentIds: $activeDocumentIds
+      useDocuments: $useDocuments
     ) {
       userMessage {
         id
@@ -113,13 +133,16 @@ interface ProcessedFile {
 
 function ChatDetailScreen() {
   const { palette, gradients } = useAppTheme();
-  const { id, firstMessage: firstMessageParam } = useLocalSearchParams();
+  const { id, firstMessage: firstMessageParam, documents: documentsParam } = useLocalSearchParams();
   const chatId = Array.isArray(id) ? id[0] : id;
   const firstMessage = Array.isArray(firstMessageParam) ? firstMessageParam[0] : firstMessageParam;
   const [message, setMessage] = useState('');
   const [attachedFile, setAttachedFile] = useState<FileInfo | null>(null);
   const flatListRef = useRef<FlatList>(null);
   const [allMessages, setAllMessages] = useState<Message[]>([]);
+  // Read inside deliver without making it change on every message.
+  const allMessagesRef = useRef<Message[]>([]);
+  allMessagesRef.current = allMessages;
   const [isSending, setIsSending] = useState(false);
   // Synchronous twin of isSending: two taps can arrive before a re-render disables the button.
   const isSendingRef = useRef(false);
@@ -127,10 +150,21 @@ function ChatDetailScreen() {
     text: string;
     file: FileInfo | null;
     failure: SendFailure;
+    // Messages already on screen when it was sent, so Retry can tell what the server added.
+    knownIds: ReadonlySet<string>;
   } | null>(null);
   const [isProcessingFile, setIsProcessingFile] = useState(false);
 
   const { pickFile } = useFilePicker();
+  // A chat started on the new-chat screen keeps the documents chosen there.
+  const [initialDocuments] = useState(() => decodeSelection(documentsParam));
+  const knowledge = useKnowledgeDocuments(initialDocuments);
+  const [knowledgeOpen, setKnowledgeOpen] = useState(false);
+  // Read when a message is sent, so deliver does not change each time a document is switched.
+  const activeDocIdsRef = useRef<string[]>([]);
+  activeDocIdsRef.current = knowledge.activeIds;
+  const documentsOffRef = useRef(false);
+  documentsOffRef.current = knowledge.allSwitchedOff;
 
   // Get initial messages
   const { data, loading, error, refetch, fetchMore } = useQuery<{
@@ -156,6 +190,69 @@ function ChatDetailScreen() {
       usedCustomResponse: boolean;
     };
   }>(SEND_MESSAGE_WITH_RESPONSE);
+
+  const [deleteMessageMutation] = useMutation<{ deleteMessage: boolean }>(DELETE_MESSAGE);
+  const { showSuccess, showError } = useToast();
+  // Ids being deleted right now, so a second long press cannot send a second delete.
+  const deletingIdsRef = useRef(new Set<string>());
+
+  const deleteMessage = useCallback(
+    async (messageId: string) => {
+      if (deletingIdsRef.current.has(messageId)) return;
+      deletingIdsRef.current.add(messageId);
+      try {
+        const { data: result } = await deleteMessageMutation({ variables: { messageId } });
+        if (!result?.deleteMessage) throw new Error('The server did not delete the message');
+        setAllMessages((prev) => prev.filter((msg) => msg.id !== messageId));
+        // History cached for this chat still holds the message; read it again next time.
+        refetch().catch(() => undefined);
+        showSuccess('Message deleted');
+      } catch (error) {
+        console.warn('Deleting a message failed:', error);
+        showError('Could not delete the message', 'Check your connection and try again.');
+      } finally {
+        deletingIdsRef.current.delete(messageId);
+      }
+    },
+    [deleteMessageMutation, refetch, showSuccess, showError]
+  );
+
+  // Long press on a message: copy its text, or delete it from the chat for good (as on the web,
+  // but the web only hides it until the page reloads; here the server deletes it).
+  const openMessageActions = useCallback(
+    (item: Message) => {
+      if (isPendingMessage(item.id)) return;
+      const buttons: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] =
+        [];
+      if (item.content) {
+        buttons.push({
+          text: 'Copy',
+          onPress: () => {
+            Clipboard.setStringAsync(item.content)
+              .then(() => showSuccess('Copied'))
+              .catch(() => showError('Could not copy the message'));
+          },
+        });
+      }
+      buttons.push({
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          Alert.alert('Delete this message?', 'It is removed from this chat for good.', [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Delete',
+              style: 'destructive',
+              onPress: () => void deleteMessage(item.id),
+            },
+          ]);
+        },
+      });
+      buttons.push({ text: 'Cancel', style: 'cancel' });
+      Alert.alert(item.role === 'user' ? 'Your message' : 'Assistant reply', undefined, buttons);
+    },
+    [deleteMessage, showSuccess, showError]
+  );
 
   const hasMore = data?.chatHistory?.hasMore || false;
 
@@ -230,6 +327,7 @@ function ChatDetailScreen() {
       setFailedSend(null);
 
       const tempId = `temp-${Date.now()}`;
+      const knownIds = new Set(allMessagesRef.current.map((msg) => msg.id));
       try {
         const tempUserMessage: Message = {
           id: tempId,
@@ -263,6 +361,11 @@ function ChatDetailScreen() {
         const messagePayload = {
           chatId,
           content: userMessage || '',
+          ...(activeDocIdsRef.current.length > 0 && {
+            activeDocumentIds: activeDocIdsRef.current,
+          }),
+          // Every document switched off: the server must search none, not all of them.
+          ...(documentsOffRef.current && { useDocuments: false }),
           ...(processedFile &&
             processedFile.fileUrl && {
               imageUrl: processedFile.type === 'image' ? processedFile.fileUrl : undefined,
@@ -299,6 +402,7 @@ function ChatDetailScreen() {
           text: userMessage,
           file: currentFile,
           failure: describeSendFailure(error),
+          knownIds,
         });
       } finally {
         isSendingRef.current = false;
@@ -327,10 +431,36 @@ function ChatDetailScreen() {
     await deliver(userMessage, currentFile);
   }, [message, chatId, attachedFile, deliver]);
 
-  const retryFailedSend = useCallback(() => {
-    if (!failedSend) return;
-    void deliver(failedSend.text, failedSend.file);
-  }, [failedSend, deliver]);
+  // The send may have failed only on the way back, after the server saved the message and its
+  // reply. Retry looks at the fresh history first and shows that exchange instead of sending the
+  // message a second time. If the check itself fails, it sends again, as before.
+  const retryFailedSend = useCallback(async () => {
+    if (!failedSend || isSendingRef.current) return;
+    const pending = failedSend;
+    isSendingRef.current = true;
+    setIsSending(true);
+    let alreadySaved = false;
+    try {
+      const { data: fresh } = await refetch();
+      const history = fresh?.chatHistory?.messages ?? [];
+      const saved = findSavedExchange(
+        history,
+        pending.knownIds,
+        savedContentFor(pending.text, pending.file?.name)
+      );
+      if (saved) {
+        alreadySaved = true;
+        setAllMessages(history);
+        setFailedSend(null);
+      }
+    } catch {
+      // Could not check; sending again below is the old behaviour.
+    } finally {
+      isSendingRef.current = false;
+      setIsSending(false);
+    }
+    if (!alreadySaved) await deliver(pending.text, pending.file);
+  }, [failedSend, deliver, refetch]);
 
   // A new chat arrives with its first message in the route. It is sent here, once.
   const deliverRef = useRef(deliver);
@@ -344,7 +474,7 @@ function ChatDetailScreen() {
 
   const renderMessage = ({ item }: { item: Message }) => {
     const isUser = item.role === 'user';
-    const isTemp = item.id.startsWith('temp-');
+    const isTemp = isPendingMessage(item.id);
 
     return (
       <View className={`mx-4 my-2 flex-row text-lg ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -359,7 +489,22 @@ function ChatDetailScreen() {
           </View>
         )}
 
-        <View
+        <Pressable
+          testID="chat-message"
+          onLongPress={isTemp ? undefined : () => openMessageActions(item)}
+          delayLongPress={350}
+          accessibilityHint={isTemp ? undefined : 'Long press to copy or delete'}
+          accessibilityActions={
+            isTemp
+              ? undefined
+              : [
+                  { name: 'longpress', label: 'Copy or delete' },
+                  { name: 'activate', label: 'Copy or delete' },
+                ]
+          }
+          onAccessibilityAction={() => {
+            if (!isTemp) openMessageActions(item);
+          }}
           className={`max-w-[75%] rounded-2xl px-4 py-3 ${
             isUser
               ? 'overflow-hidden rounded-br-md bg-action'
@@ -431,7 +576,7 @@ function ChatDetailScreen() {
               <Ionicons name="checkmark-done" size={14} color="white" style={{ marginLeft: 4 }} />
             )}
           </View>
-        </View>
+        </Pressable>
 
         {/* User Avatar */}
         {isUser && (
@@ -617,6 +762,10 @@ function ChatDetailScreen() {
       {/* Input Area - FIXED FOR KEYBOARD. Not shown for a chat that no longer exists. */}
       {chatIsGone ? null : (
         <View className="mb-12 border-t border-edge bg-surface px-4 py-3">
+          <KnowledgeButton
+            activeCount={knowledge.activeIds.length}
+            onPress={() => setKnowledgeOpen(true)}
+          />
           <View className="flex-row items-end">
             {/* Attach Button */}
             <TouchableOpacity
@@ -670,6 +819,16 @@ function ChatDetailScreen() {
           </View>
         </View>
       )}
+      <KnowledgeSheet
+        visible={knowledgeOpen}
+        onClose={() => setKnowledgeOpen(false)}
+        documents={knowledge.documents}
+        loading={knowledge.loading}
+        selected={knowledge.selected}
+        onToggle={knowledge.toggle}
+        onUpload={knowledge.upload}
+        uploading={knowledge.uploading}
+      />
     </KeyboardAvoidingView>
   );
 }

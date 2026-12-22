@@ -1,5 +1,5 @@
 // src/workers/sentiment.worker.ts
-import { pipeline, env } from '@xenova/transformers';
+import { pipeline, env } from '@huggingface/transformers';
 
 // Configuration to prevent trying to load models from the local server
 // which results in index.html being served and causing JSON parsing errors.

@@ -6,6 +6,8 @@ import https from "https";
 import crypto from "crypto";
 import { Upload } from "../resolvers/types/upload"; 
 import { logger } from "../utils/logger";
+import { withSimilarityScore } from "./compareResult";
+import { faceEngineMessage } from "./faceEngineMessage";
 
 /** Generate a UUID v4 for idempotent outbound requests. */
 const newRequestId = () => crypto.randomUUID();
@@ -84,9 +86,9 @@ export class FaceRecognitionService {
         stack: error.stack
       });
       // Return a structured error so the resolver can handle it
-      return { 
-        success: false, 
-        message: error.response?.data?.message || error.response?.data?.error || "Failed to register face" 
+      return {
+        success: false,
+        message: faceEngineMessage(error, "save"),
       };
     }
   }
@@ -235,7 +237,8 @@ export class FaceRecognitionService {
         }
       );
 
-      return response.data;
+      // { success, data }: give data a similarity_score the apps can show.
+      return { ...response.data, data: withSimilarityScore(response.data?.data) };
     } catch (error: any) {
       throw new Error("Comparison failed: " + error.message);
     }

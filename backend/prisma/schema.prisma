@@ -289,6 +289,8 @@ model FaceEmbedding {
   
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
 
+  // The face engine saves with upsert(on_conflict="user_id,workspace_id,name"), which needs this.
+  @@unique([userId, workspaceId, name])
   @@map("face_embeddings")
 }
 

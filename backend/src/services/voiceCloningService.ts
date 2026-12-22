@@ -41,7 +41,10 @@ async function pollJobStatus(jobId: string): Promise<any> {
   while (Date.now() < deadline) {
     await new Promise(res => setTimeout(res, POLL_INTERVAL_MS));
     try {
-      const { data } = await aiEngineClient.get(`/audio/status/${jobId}`, { timeout: 10000 });
+      const { data } = await aiEngineClient.get(`/audio/status/${jobId}`, {
+        headers: { "x-service-key": process.env.SERVICE_API_KEY },
+        timeout: 10000,
+      });
       if (data.status === 'COMPLETED' || data.status === 'FAILED') {
         return data;
       }

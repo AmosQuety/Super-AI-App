@@ -63,13 +63,16 @@ export function parseTaskMetadata(metadata?: string | null): Record<string, unkn
   return {};
 }
 
-// Where tapping a task goes. Chat tasks open their chat and image tasks open the image screen on
-// that task, to restore its result. The other kinds open nothing until their screens exist.
+// Where tapping a task goes. Chat tasks open their chat; image and voice clone tasks open their
+// screen on that task, to restore its result. The other kinds open nothing until their screens exist.
 export function taskDestination(
   task: Pick<TaskRecord, 'id' | 'feature' | 'metadata'>
 ): string | null {
   if (task.feature === 'image_generation') {
     return `/features/image?taskId=${encodeURIComponent(task.id)}`;
+  }
+  if (task.feature === 'voice_clone') {
+    return `/features/voice/clone?taskId=${encodeURIComponent(task.id)}`;
   }
   if (task.feature !== 'chat_response') return null;
   const chatId = parseTaskMetadata(task.metadata).chatId;
