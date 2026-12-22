@@ -91,8 +91,10 @@ Engine `/register` 500, likely cause: the engine saves with
 `upsert(..., on_conflict="user_id,workspace_id,name")` on `face_embeddings`, which needs a unique
 constraint on those three columns. `schema.prisma` (`FaceEmbedding`) has none, and production is
 synced with `prisma db push`, so Postgres refuses every such upsert. `voice_embeddings` works because
-`user_id` is `@unique`. Adding `@@unique([userId, workspaceId, name])` changes the production database
-on the next deploy, so it waits for the developer's decision. Confirm with the Space logs (look for
+`user_id` is `@unique`. Fixed on 2026-12-22 with the developer's yes: `@@unique([userId, workspaceId, name])` and migration
+`20261222_face_embeddings_unique`, which skips the step when production's hand-made constraint is
+there and deletes no rows. `prisma db push` only renames a differently named hand-made constraint
+to `face_embeddings_user_id_workspace_id_name_key`. Confirm with the Space logs (look for
 "no unique or exclusion constraint matching the ON CONFLICT specification").
 
 Retest on the emulator: switching every document off (the answer must not quote the file), a
