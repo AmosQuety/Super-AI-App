@@ -68,7 +68,6 @@
     "@types/web-push": "^3.6.4",
     "@types/ws": "^8.18.1",
     "prisma": "5.14.0",
-    "sqlite3": "^5.1.7",
     "ts-node": "^10.9.1",
     "typescript": "^5.2.2"
   },

@@ -16,9 +16,13 @@ export const MAX_PASSWORD_BYTES = 72;
 
 export const PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters, up to ${MAX_PASSWORD_BYTES} bytes (fewer characters if you use emoji or accented letters)`;
 
+// The minimum is checked on password.length (UTF-16 units), like the backend. zod 4.6+ counts
+// .min() in code points, which would refuse passwords such as four emoji that the backend accepts.
 export const newPasswordSchema = z
   .string()
-  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`)
+  .refine((password) => password.length >= MIN_PASSWORD_LENGTH, {
+    message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`
+  })
   .refine((password) => new TextEncoder().encode(password).length <= MAX_PASSWORD_BYTES, {
     message: `Password must be at most ${MAX_PASSWORD_BYTES} bytes (fewer characters if you use emoji or accented letters)`
   });

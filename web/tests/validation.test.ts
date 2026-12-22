@@ -19,6 +19,9 @@ test("the password limits match the backend rules", () => {
 test("sign-up needs at least 8 characters, as the backend does", () => {
   assert.equal(signUp("1234567").success, false);
   assert.equal(signUp("12345678").success, true);
+  // The backend counts password.length (UTF-16 units), so four emoji are 8 and are accepted.
+  assert.equal(signUp("😀😀😀😀").success, true);
+  assert.equal(signUp("😀😀😀").success, false);
 });
 
 test("a new password of exactly 72 bytes is accepted and one byte more is refused", () => {
