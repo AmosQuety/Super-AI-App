@@ -9,7 +9,7 @@
     "lint": "eslint \"**/*.{js,jsx,ts,tsx}\" && prettier -c \"**/*.{js,jsx,ts,tsx,json}\"",
     "test:session": "tsc libs/session.ts tests/session.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/session.test.js",
     "test:validation": "tsc libs/validation-schemas.ts tests/validation.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/validation.test.js",
-    "test": "npm run test:session && npm run test:validation && npm run test:chat && npm run test:tasks && npm run test:image && npm run test:voice && npm run test:profile && npm run test:token-swap && npm run test:security && npm run test:uploads && npm run test:voice-id && npm run test:documents && npm run test:playground",
+    "test": "npm run test:session && npm run test:validation && npm run test:chat && npm run test:tasks && npm run test:image && npm run test:voice && npm run test:profile && npm run test:token-swap && npm run test:security && npm run test:uploads && npm run test:voice-id && npm run test:documents && npm run test:playground && npm run test:route-deps",
     "format": "eslint \"**/*.{js,jsx,ts,tsx}\" --fix && prettier \"**/*.{js,jsx,ts,tsx,json}\" --write",
     "web": "expo start --web",
     "test:chat": "tsc libs/chat-start.ts tests/chat-start.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/chat-start.test.js",
@@ -22,7 +22,8 @@
     "test:voice-id": "tsc libs/voice-id.ts tests/voice-id.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/voice-id.test.js",
     "test:documents": "tsc libs/documents.ts tests/documents.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/documents.test.js",
     "test:playground": "tsc libs/playground.ts tests/playground.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/playground.test.js",
-    "test:profile": "tsc libs/profile.ts tests/profile.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/profile.test.js"
+    "test:profile": "tsc libs/profile.ts tests/profile.test.ts --outDir .test-build --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node --test .test-build/tests/profile.test.js",
+    "test:route-deps": "node --test tests/route-dependencies.test.js"
   },
   "dependencies": {
     "@apollo/client": "^4.0.6",
@@ -57,7 +58,7 @@
     "lucide-react-native": "^0.544.0",
     "nativewind": "4.1.23",
     "prettier-plugin-tailwindcss": "^0.5.14",
-    "query-string": "^9.5.1",
+    "query-string": "^7.1.3",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-hook-form": "^7.63.0",
