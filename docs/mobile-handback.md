@@ -5,7 +5,7 @@ on the Android emulator (`Xemora_Pixel_API_35`) with the local backend, using th
 `agent-test@xemora.local`. This note says what passed, what was fixed, what failed, and what is yours
 to do from code. Nothing is merged to `master`, nothing is deployed, no pull request is open.
 
-Rules from the handover still apply: work only on `mobile-parity/*`, one-line Conventional Commits as
+Rules from the handover still apply: work only on `fix-issues-branch` (which now holds all eight branches and the security fixes), one-line Conventional Commits as
 the developer with no co-author line and no assistant attribution, no merge or deploy without the
 developer's yes, no new packages without asking.
 
@@ -82,8 +82,8 @@ Magic Mirror; the light-theme check of the new screens; record Argent flows in
 
 ## Merge
 
-Eight stacked branches; merge in the order in `docs/mobile-handover.md` only when the developer says yes
-in their own words. Render deploys the backend from `master`, so `344cb5b` and any backend change above
+The eight branches and `security/dependency-fixes` are merged into `fix-issues-branch` (2026-12-22),
+which goes into `master` once, only when the developer says yes in their own words. Render deploys the backend from `master`, so `344cb5b` and any backend change above
 go live with that merge.
 
 ## Checks run on the top branch (2026-12-22)

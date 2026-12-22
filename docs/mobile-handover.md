@@ -4,7 +4,14 @@ For a coding agent running on the developer's own machine, with the Android emul
 backend and Argent. The work below was written in a cloud workspace without an emulator: every
 branch passes the type check, lint, unit tests, the client-schema test and an Android JS bundle
 export, but **nothing has been run on a device**. Your job is to run it, fix what breaks, and
-finish what is left, on the branches.
+finish what is left, on `fix-issues-branch`.
+
+**Start from `fix-issues-branch`** (2026-12-22): `git fetch origin && git checkout fix-issues-branch`.
+The developer chose to collect all Super AI App fixes on this one branch and merge it into
+`master` once, instead of merging (and deploying) each branch separately. It holds `master`, the
+eight mobile branches below (fast-forwarded in order, no conflicts) and `security/dependency-fixes`
+(dependency updates for the security advisories). Because dependencies changed, run `npm ci` in
+`backend`, `web`, `mobile/App` and `packages/ai-orchestrator` before anything else.
 
 Read first: `PROGRESS.md` (Now and Next), then `mobile-web-parity-implementation_plan.md`, START
 HERE sections B (environment), C (checks) and G (working rules), and section 8.5 (local database
@@ -12,14 +19,14 @@ and the cloud side effects that remain).
 
 ## Rules for you
 
-- Work only on the `mobile-parity/*` branches below. **Do not merge into `master`, push to
+- Work only on `fix-issues-branch`; the `mobile-parity/*` branches below are history now. **Do not merge into `master`, push to
   `master` or deploy anything** without the developer's yes in their own words: Render deploys
   the backend from `master`.
 - Commit as the developer, with no co-author line and no assistant attribution anywhere (commit
   messages, PR text, files):
   `git -c user.name="Nabasa Amos" -c user.email=amosnabasa4@gmail.com commit -m "fix(mobile): ..."`.
   One-line Conventional Commit messages.
-- Pushing fixes to these branches is fine. Opening a pull request needs the developer's yes.
+- Pushing fixes to `fix-issues-branch` is fine. Opening a pull request needs the developer's yes.
 - Use only the test account `agent-test@xemora.local` (password: the Argent secret
   `XEMORA_TEST_PASSWORD`; never print it). Use only your own face and voice samples that the
   developer agrees to, or generated test media; do not enrol other people.
@@ -27,12 +34,12 @@ and the cloud side effects that remain).
   branch and say so in your report. Do not add packages beyond what `package.json` lists without
   asking.
 - Never commit `.env` files, keys or test media with real faces or voices.
-- Keep `PROGRESS.md` current on the branch you change.
+- Keep `PROGRESS.md` current on `fix-issues-branch`.
 
 ## The eight branches
 
-Each branch is stacked on the one before it, so merging the last one would bring in all of them.
-Merge order, when the developer says yes:
+Each branch is stacked on the one before it, and all eight are already in `fix-issues-branch`, in
+this order:
 
 | # | Branch | Adds | Main files |
 |---|--------|------|------------|
@@ -45,12 +52,27 @@ Merge order, when the developer says yes:
 | 7 | `mobile-parity/playground-characters` | Playground, Characters: workspaces, add people, test a face | `app/features/playground/characters.tsx` |
 | 8 | `mobile-parity/change-email` | Profile, Change email (needs current password); Face ID offered right after sign-up | `app/features/account/change-email.tsx`, `app/auth/sign-up.tsx` |
 
-All paths above are under `mobile/App/`. `PROGRESS.md` on the top branch has a paragraph per
+All paths above are under `mobile/App/`. `PROGRESS.md` has a paragraph per
 branch with the decisions taken.
 
-To work on the whole stack: `git fetch origin && git checkout mobile-parity/change-email`. A fix
-that belongs to an earlier branch should be committed there and the branches above it rebased in
-order (or, simpler, commit it on the top branch and say which feature it fixes).
+Commit every fix on `fix-issues-branch` and say in the message which feature it fixes; do not
+go back to the old branches.
+
+## Dependency and security changes on this branch
+
+From `security/dependency-fixes` (all 12 critical advisories fixed; checks passed in the cloud):
+
+- Packages updated within their ranges in all four projects (`npm audit fix`). Backend: `sqlite3`
+  removed (unused). Web: the sentiment worker now uses `@huggingface/transformers` 3 instead of
+  `@xenova/transformers` 2; **check Voice sentiment in a browser**, since the model download could
+  not be tested in the cloud.
+- Mobile: `query-string` 9.5 added as a direct dependency, because the newer
+  `@react-navigation/core` no longer installs it and `expo-router` still requires it. Watch for
+  deep links or routes with query parameters behaving differently.
+- Web and mobile: the new password minimum is checked on `password.length` (as the backend does),
+  because zod 4.6 counts `.min()` in code points.
+- Not fixed, by choice: Apollo Server 3 (needs the move to `@apollo/server`), web dev tools (Lighthouse
+  CI, size-limit) and Expo SDK 53 build tooling (needs an Expo upgrade).
 
 ## Build and run on the emulator
 
@@ -74,7 +96,7 @@ order (or, simpler, commit it on the top branch and say which feature it fixes).
 
 Checks before calling anything done (plan section C): `npx tsc --noEmit`, `npx eslint "**/*.{js,jsx,ts,tsx}"`
 (one old warning in `hooks/use-file-picker.ts` is expected), `npx prettier -c .`, `npm test`,
-backend `npm run test:clients` (95 client documents on the top branch), and the Argent flows.
+backend `npm run test:clients` (95 client documents), and the Argent flows.
 
 ## Test plan, in this order
 
@@ -190,4 +212,5 @@ chat history and send mutations, which live in `app/features/chats/[id].tsx`.
 ## What to report back
 
 Per feature: passed on the emulator, fixed (commit ids), or still failing (what you saw, the log
-line). Then the branch state and whether the stack is ready for the developer's merge decision.
+line). Then the state of `fix-issues-branch` and whether it is ready for the developer's decision
+to merge it into `master`.
