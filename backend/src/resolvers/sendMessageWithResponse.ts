@@ -10,6 +10,7 @@ import { AIManager } from "../utils/aiManager"; // Import our new Manager
 import { DocumentRetrievalService } from "../services/ai/DocumentRetrievalService";
 import { logger } from "../utils/logger";
 import { invalidateChatHistory } from "../services/chatCache";
+import { shouldSearchDocuments } from "../services/ai/documentSearchChoice";
 
 const MAX_HISTORY_TURNS = 20; // cap to avoid blowing context window
 
@@ -154,7 +155,7 @@ const documentProcessor = new DocumentProcessor();
 export const sendMessageWithResponse = {
   sendMessageWithResponse: async (
     _: any,
-    { chatId, content, imageUrl, fileName, fileUri, fileMimeType, activeDocumentIds }: any,
+    { chatId, content, imageUrl, fileName, fileUri, fileMimeType, activeDocumentIds, useDocuments }: any,
     context: AppContext
   ) => {
     // 1. Auth & Identification
@@ -232,7 +233,7 @@ export const sendMessageWithResponse = {
       const contents = buildContents(priorMessages, modelUserMessage, systemPrompt);
 
       // 5. RAG SEARCH (Long Term Memory)
-      if (!hasFileAttachment && originalUserMessage.length > 5) {
+      if (shouldSearchDocuments({ useDocuments, hasFileAttachment, message: originalUserMessage })) {
         try {
           const hasActiveDocs = activeDocumentIds && activeDocumentIds.length > 0;
           const dynamicTopK = hasActiveDocs ? 8 : 3;

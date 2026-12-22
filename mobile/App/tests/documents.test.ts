@@ -4,9 +4,13 @@ import {
   MAX_DOCUMENT_BYTES,
   activeDocumentIds,
   anyProcessing,
+  decodeSelection,
   documentProblem,
   documentStatus,
+  documentsSwitchedOff,
+  encodeSelection,
   nextSelection,
+  seedSelection,
   statusText,
 } from '../libs/documents';
 
@@ -66,4 +70,42 @@ test('a message is sent only with documents that are switched on and ready', () 
   ];
   assert.deepEqual(activeDocumentIds(new Set(['a', 'b']), docs), ['a']);
   assert.deepEqual(activeDocumentIds(new Set(['gone']), docs), []);
+});
+
+test('switching every ready document off is told apart from having none', () => {
+  const docs = [
+    { id: 'a', filename: 'a.pdf', status: 'READY' },
+    { id: 'b', filename: 'b.pdf', status: 'PROCESSING' },
+  ];
+  assert.equal(documentsSwitchedOff(new Set(), docs), true);
+  assert.equal(documentsSwitchedOff(new Set(['a']), docs), false);
+  // No ready document (none added yet, or the list is still loading): nothing was switched off.
+  assert.equal(documentsSwitchedOff(new Set(), [docs[1]]), false);
+  assert.equal(documentsSwitchedOff(new Set(), []), false);
+});
+
+test('the new-chat choice survives the trip to the chat screen', () => {
+  assert.equal(encodeSelection(['a', 'b']), 'a,b');
+  assert.deepEqual(decodeSelection('a,b'), ['a', 'b']);
+  assert.deepEqual(decodeSelection(''), []);
+  assert.deepEqual(decodeSelection(['a']), ['a']);
+  assert.equal(decodeSelection(undefined), null);
+});
+
+test('a carried-over choice keeps switched-off documents off', () => {
+  const docs = [
+    { id: 'a', filename: 'a.pdf', status: 'ready' },
+    { id: 'b', filename: 'b.pdf', status: 'ready' },
+    { id: 'c', filename: 'c.pdf', status: 'processing' },
+  ];
+  const seeded = seedSelection(['b'], docs);
+  assert.deepEqual([...seeded.selected], ['b']);
+  assert.deepEqual([...seeded.seenReady].sort(), ['a', 'b']);
+  // When c becomes ready later it is switched on, as for any new document; a stays off.
+  const later = nextSelection(seeded.selected, seeded.seenReady, [
+    docs[0],
+    docs[1],
+    { ...docs[2], status: 'ready' },
+  ]);
+  assert.deepEqual([...later.selected].sort(), ['b', 'c']);
 });

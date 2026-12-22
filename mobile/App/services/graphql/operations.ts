@@ -450,6 +450,7 @@ export const COMPARE_FACES = gql`
         distance
         similarity_score
         threshold
+        confidence
       }
     }
   }

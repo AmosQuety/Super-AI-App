@@ -13,6 +13,7 @@ import { COMPARE_FACES } from '../../../services/graphql/operations';
 interface CompareData {
   verified?: boolean | null;
   similarity_score?: number | null;
+  confidence?: number | null;
 }
 
 export default function TwinOMeterScreen() {
@@ -45,7 +46,8 @@ export default function TwinOMeterScreen() {
       if (answer?.success && answer.data) {
         setResult({
           verified: answer.data.verified === true,
-          percent: similarityPercent(answer.data.similarity_score),
+          // Older servers send only confidence; the newer one fills similarity_score from it.
+          percent: similarityPercent(answer.data.similarity_score ?? answer.data.confidence),
         });
       } else {
         console.log('Twin-O-Meter refused:', answer?.error);

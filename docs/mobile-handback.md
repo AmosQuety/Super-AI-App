@@ -73,6 +73,31 @@ flows need a physical Android phone.
 5. **Replies show raw `**`.** The formatting work is not merged on this stack. Either include it or leave
    it for its own branch.
 
+## Done by the cloud agent on `fix-issues-branch` (2026-12-22)
+
+1. Knowledge off-switch: `sendMessageWithResponse` takes `useDocuments: Boolean`; `false` searches no
+   documents (`backend/src/services/ai/documentSearchChoice.ts`). Mobile sends it when every ready
+   document is switched off. Left out (the web, older apps), behaviour is unchanged.
+2. Twin-O-Meter: the backend fills `similarity_score` from the engine's `confidence`
+   (`backend/src/services/compareResult.ts`), so the web and mobile both show a percentage;
+   `confidence` is also in `CompareData`.
+3. Face engine errors: registration failures now read as advice ("Use a clear, well-lit photo with
+   one face, or try again later"), never the engine's internal text (`faceEngineMessage.ts`).
+4. New chat: the Knowledge button and sheet are on the new-chat screen, and the choice is carried
+   into the chat (route value `documents`).
+5. Reply formatting: not done; that code is still only on the developer's computer.
+
+Engine `/register` 500, likely cause: the engine saves with
+`upsert(..., on_conflict="user_id,workspace_id,name")` on `face_embeddings`, which needs a unique
+constraint on those three columns. `schema.prisma` (`FaceEmbedding`) has none, and production is
+synced with `prisma db push`, so Postgres refuses every such upsert. `voice_embeddings` works because
+`user_id` is `@unique`. Adding `@@unique([userId, workspaceId, name])` changes the production database
+on the next deploy, so it waits for the developer's decision. Confirm with the Space logs (look for
+"no unique or exclusion constraint matching the ON CONFLICT specification").
+
+Retest on the emulator: switching every document off (the answer must not quote the file), a
+document chosen on the new-chat screen, and the Twin-O-Meter percentage.
+
 ## Still to do after the engine is fixed (local agent, not you)
 
 Retest Characters (add a person, Test a face), Face ID setup, update, turn off and sign-in, and the

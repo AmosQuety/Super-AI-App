@@ -87,3 +87,44 @@ export function activeDocumentIds(
     .filter((doc) => selected.has(doc.id) && documentStatus(doc.status) === 'ready')
     .map((doc) => doc.id);
 }
+
+// True when the person has ready documents and switched every one of them off. The message is
+// then sent with useDocuments: false, so the server searches no documents at all (an empty or
+// missing list would otherwise mean "all of them").
+export function documentsSwitchedOff(
+  selected: ReadonlySet<string>,
+  documents: KnowledgeDocument[]
+): boolean {
+  const ready = documents.filter((doc) => documentStatus(doc.status) === 'ready');
+  return ready.length > 0 && activeDocumentIds(selected, documents).length === 0;
+}
+
+// The choice made on the new-chat screen travels to the chat as a route value: the ids that are
+// on, joined by commas. An empty string means every document was switched off.
+export function encodeSelection(ids: readonly string[]): string {
+  return ids.join(',');
+}
+
+export function decodeSelection(value: string | string[] | undefined): string[] | null {
+  const text = Array.isArray(value) ? value[0] : value;
+  if (text === undefined) return null;
+  return text.split(',').filter((id) => id.length > 0);
+}
+
+// Starts a chat with the choice carried over: the ready documents are marked as seen, and only
+// those that were on stay on. A document still being read is not seen yet, so it is switched on
+// when it becomes ready, as usual.
+export function seedSelection(
+  initial: readonly string[],
+  documents: KnowledgeDocument[]
+): { selected: Set<string>; seenReady: Set<string> } {
+  const wanted = new Set(initial);
+  const selected = new Set<string>();
+  const seenReady = new Set<string>();
+  for (const doc of documents) {
+    if (documentStatus(doc.status) !== 'ready') continue;
+    seenReady.add(doc.id);
+    if (wanted.has(doc.id)) selected.add(doc.id);
+  }
+  return { selected, seenReady };
+}

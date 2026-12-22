@@ -1,11 +1,13 @@
 // The person's knowledge documents for chat: the list, which ones are switched on, adding one,
 // and checking every 8 seconds while one is still being read (as the web does).
 import { useMutation, useQuery } from '@apollo/client/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   activeDocumentIds,
   anyProcessing,
+  documentsSwitchedOff,
   nextSelection,
+  seedSelection,
   type KnowledgeDocument,
 } from '../libs/documents';
 import { fileUpload } from '../libs/uploads';
@@ -13,7 +15,9 @@ import { GET_KNOWLEDGE_DOCUMENTS, UPLOAD_DOCUMENT } from '../services/graphql/op
 
 const POLL_WHILE_PROCESSING_MS = 8000;
 
-export function useKnowledgeDocuments() {
+// initialSelection: the documents switched on before the chat existed (the new-chat screen).
+// Left out, every ready document starts switched on, as on the web.
+export function useKnowledgeDocuments(initialSelection: string[] | null = null) {
   const { data, loading, error, refetch, startPolling, stopPolling } = useQuery<{
     me: { id: string; documents: KnowledgeDocument[] | null };
   }>(GET_KNOWLEDGE_DOCUMENTS, { fetchPolicy: 'cache-and-network' });
@@ -25,7 +29,17 @@ export function useKnowledgeDocuments() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [seenReady, setSeenReady] = useState<Set<string>>(new Set());
 
+  // The carried-over choice is applied once, to the first list that has documents in it.
+  const seedRef = useRef(initialSelection);
+
   useEffect(() => {
+    if (seedRef.current && documents.length > 0) {
+      const seeded = seedSelection(seedRef.current, documents);
+      seedRef.current = null;
+      setSelected(seeded.selected);
+      setSeenReady(seeded.seenReady);
+      return;
+    }
     const next = nextSelection(selected, seenReady, documents);
     setSelected(next.selected);
     setSeenReady(next.seenReady);
@@ -74,5 +88,6 @@ export function useKnowledgeDocuments() {
     uploading,
     refetch,
     activeIds: activeDocumentIds(selected, documents),
+    allSwitchedOff: documentsSwitchedOff(selected, documents),
   };
 }

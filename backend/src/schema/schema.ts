@@ -313,7 +313,7 @@ export const typeDefs = gql`
     
     cloneVoice(text: String!, referenceAudio: Upload): VoiceCloneResponse!
     
-    sendMessageWithResponse(chatId: ID!, content: String!, imageUrl: String, fileName: String, fileUri: String, fileMimeType: String, activeDocumentIds: [ID!]): SendMessageResponse!
+    sendMessageWithResponse(chatId: ID!, content: String!, imageUrl: String, fileName: String, fileUri: String, fileMimeType: String, activeDocumentIds: [ID!], useDocuments: Boolean): SendMessageResponse!
 
     processVoiceTask(input: ProcessVoiceTaskInput!): ProcessVoiceTaskResponse!
 
@@ -420,6 +420,7 @@ export const typeDefs = gql`
     distance: Float
     similarity_score: Float
     threshold: Float
+    confidence: Float
   }
 
   type FindFaceResult {
