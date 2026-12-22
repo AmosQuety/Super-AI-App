@@ -1,4 +1,6 @@
 import winston from 'winston';
+import * as Sentry from '@sentry/node';
+import TransportStream from 'winston-transport';
 import { AsyncLocalStorage } from 'async_hooks';
 
 export const asyncContext = new AsyncLocalStorage<Map<string, string>>();
@@ -29,6 +31,12 @@ const logFormat = winston.format.combine(
   winston.format.json()
 );
 
+// Warnings and errors also go to Sentry's Logs when Sentry is running (SENTRY_DSN set). Without it
+// the transport does nothing.
+const SentryWinstonTransport = Sentry.createSentryWinstonTransport(TransportStream, {
+  levels: ['warn', 'error'],
+});
+
 export const logger = winston.createLogger({
   // Production keeps warnings and errors: enough to see what went wrong without logging every request.
   level: process.env.NODE_ENV === 'production' ? 'warn' : 'debug',
@@ -38,6 +46,7 @@ export const logger = winston.createLogger({
     environment: process.env.NODE_ENV || 'development'
   },
   transports: [
+    new SentryWinstonTransport(),
     ...(process.env.NODE_ENV !== 'production' ? [
       new winston.transports.Console({
         format: winston.format.combine(
