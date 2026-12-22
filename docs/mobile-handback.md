@@ -127,16 +127,16 @@ by hand on production (after removing 4 older duplicate rows, keeping the newest
 `/register` now succeeds. Your migration `20261222_face_embeddings_unique` skips itself when such a
 rule exists and never deletes rows, which is what production needs. Reviewed, no change asked.
 
-| Feature                               | Result                                                                                                                                               |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Characters: add a person, Test a face | Passed ("Amos is now in Test workspace"; test says "That's Amos, 100% sure")                                                                         |
-| Face ID setup | NOT PROVEN. The app said "Face ID is on", but the emulator's still capture is black, so the saved print was almost certainly a black frame |
-| Face ID sign-in | NOT PROVEN, and it exposed a hole: the engine answered GRANTED as the test account (99.74%) for a plain black image, because black matched the black print. Needs a real face on a physical phone |
-| Twin-O-Meter percentage               | Passed (same photo twice: "It's a match", 100%, bar drawn)                                                                                           |
-| Knowledge off-switch                  | Passed (off: the assistant says it has no note; on again: it quotes PELICAN-742 and Kingfisher)                                                      |
-| New chat Knowledge button             | Passed (shows "Knowledge: 1 on" before the first message)                                                                                            |
-| Clearer face error on a failed save   | Not triggered (nothing failed now that the engine works)                                                                                             |
-| Covered-face refusal                  | Not tested (needs a person covering their face at the camera)                                                                                        |
+| Feature                               | Result                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Characters: add a person, Test a face | Passed ("Amos is now in Test workspace"; test says "That's Amos, 100% sure")                                                                                                                      |
+| Face ID setup                         | NOT PROVEN. The app said "Face ID is on", but the emulator's still capture is black, so the saved print was almost certainly a black frame                                                        |
+| Face ID sign-in                       | NOT PROVEN, and it exposed a hole: the engine answered GRANTED as the test account (99.74%) for a plain black image, because black matched the black print. Needs a real face on a physical phone |
+| Twin-O-Meter percentage               | Passed (same photo twice: "It's a match", 100%, bar drawn)                                                                                                                                        |
+| Knowledge off-switch                  | Passed (off: the assistant says it has no note; on again: it quotes PELICAN-742 and Kingfisher)                                                                                                   |
+| New chat Knowledge button             | Passed (shows "Knowledge: 1 on" before the first message)                                                                                                                                         |
+| Clearer face error on a failed save   | Not triggered (nothing failed now that the engine works)                                                                                                                                          |
+| Covered-face refusal                  | Not tested (needs a person covering their face at the camera)                                                                                                                                     |
 
 ### Regression found on this branch: sign-in crashes the app (please fix)
 
@@ -162,12 +162,18 @@ across a major version in the same commit deserves the same check.
 
 An earlier line here said Face ID sign-in passed because a real face matched. That was wrong: the emulator captures black stills, so a black frame was enrolled and a black frame signed in. Characters (gallery photo, "That's Amos, 100% sure") and Twin-O-Meter did use a real face and are fine.
 
-### Also worth knowing
+### Engine fixes, now live (2026-12-22)
 
-- The engine's `/register` runs DeepFace with `enforce_detection=False`, so a photo with no face (or
-  a black frame) is accepted and saved as a face print. Face ID and Characters can therefore be
-  enrolled from a faceless image. This is in the engine repo (Hugging Face Space), not this one;
-  worth a decision by the developer.
-- The engine logs every request header, including the shared `x-service-key`. The key was shown in
-  full in a pasted log on 2026-12-22 and should be rotated (engine Space secret, backend `.env`, and
-  the Render environment), and header logging stopped.
+- The engine (Hugging Face Space, its own repo) now refuses a photo with no face in `/register` and
+  `/verify` (HTTP 422, "No face was found in the photo. Use a clear, well-lit photo of one face."),
+  and its request log shows `x-service-key` as `[hidden]`. The shared key was rotated by the developer.
+  `/compare`, `/analyze` and `/find-face` still accept faceless images on purpose (undecided).
+- The first rebuild with these changes crashed at startup (exit code 139): `requirements.txt` had
+  `tensorflow>=2.15.0`, the rebuild installed 2.22.1 (built for NumPy 2) while the same file pins
+  `numpy<2.0.0` for the voice library. Fixed by pinning `tensorflow==2.18.1` and `tf-keras==2.18.0`
+  (Space commit `66dbf3f`). Every other package there is still unpinned; a lock file would stop a repeat.
+- Checked live afterwards: a plain black image to `/verify` gets 422; a real face still matches a saved print.
+- The test account's black Face ID print was removed with Profile, Face ID, "Turn off Face ID".
+  A real Face ID test needs a physical Android phone, because the emulator camera only gives black.
+- Not rechecked after the TensorFlow change: voice and cloning on the Space (nothing there imports
+  TensorFlow directly, but it was not exercised).
