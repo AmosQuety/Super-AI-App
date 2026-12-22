@@ -24,9 +24,13 @@ export function utf8ByteLength(text: string): number {
 
 // Only new passwords are capped. Sign-in and the current password are not, because an older
 // account may hold a longer password that still works.
+// The minimum is checked on password.length (UTF-16 units), like the backend. zod 4.6+ counts
+// .min() in code points, which would refuse passwords such as four emoji that the backend accepts.
 const newPasswordRule = z
   .string()
-  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`)
+  .refine((password) => password.length >= MIN_PASSWORD_LENGTH, {
+    message: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+  })
   .refine((password) => utf8ByteLength(password) <= MAX_PASSWORD_BYTES, {
     message: `Password must be at most ${MAX_PASSWORD_BYTES} bytes (fewer characters if you use emoji or accented letters)`,
   });
