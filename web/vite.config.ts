@@ -31,7 +31,7 @@ export default defineConfig({
           'vendor-apollo': ['@apollo/client', 'graphql'],
           // AI / ML worker modules — large, lazy-loaded, separate chunk prevents
           // them from inflating the initial load for non-AI page paths
-          'vendor-ai': ['@xenova/transformers', 'kokoro-js'],
+          'vendor-ai': ['@huggingface/transformers', 'kokoro-js'],
         },
       },
     },
