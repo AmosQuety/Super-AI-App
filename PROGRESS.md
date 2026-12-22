@@ -34,6 +34,7 @@ Branch `mobile-parity/change-email` (2026-12-21, stacked on `mobile-parity/playg
 Mobile still lacks: voice transcription (speech to text), push notifications.
 
 ## Next
+0. Handover for a local agent with the emulator: `docs/mobile-handover.md` (branches, build, test plan, gaps, rules).
 1. Developer: rebuild the Android dev app once (`npx expo prebuild --platform android`, then `npx expo run:android --port 8082`), because `app.json` now lists the `expo-camera` and `expo-av` plugins.
 2. Developer: check on a device, in this order, then merge the stacked branches into `master` in the same order (each holds the one before it; merging the last one merges all): `mobile-parity/security-center`, `mobile-parity/chat-delete-message`, `mobile-parity/face-id`, `mobile-parity/voice-id-and-cloning`, `mobile-parity/chat-documents`, `mobile-parity/face-playground`, `mobile-parity/playground-characters`, `mobile-parity/change-email`. First check Voice ID setup: if the voice engine refuses .m4a audio, the recorder's format must change before anything voice-related is merged. Face, voice and uploads touch sign-in and biometric data, so an independent review is recommended (plan, section 4).
 3. Developer: commit and push the chat reply formatting from the local machine (`libs/markdown.ts`, `components/chat/formatted-text.tsx`, `code-block.tsx`); expect a small conflict with the long-press change in `app/features/chats/[id].tsx`.
