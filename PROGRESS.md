@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 
 ## Now
 Mobile parity is not finished (developer, 2026-11-28: the app must look like the web app and have its features). Decided: dark by default plus a light mode.
@@ -30,6 +30,8 @@ Branch `mobile-parity/face-playground` (2026-12-21, stacked on `mobile-parity/ch
 Branch `mobile-parity/playground-characters` (2026-12-21, stacked on `mobile-parity/face-playground`, pushed, not merged): Face Playground has a fourth tool, Characters (`app/features/playground/characters.tsx`), the web's CharacterManager and WorkspaceSelector: pick or make a workspace (`CreateWorkspace`), see its people, add a named person with a photo (`AddWorkspaceCharacter`) and test a photo against the workspace (`VerifyInWorkspace`, confidence read from the server's "Match Found: name (n%)" text). The web's mini games (Snake, Pong, `MiniGameLobby`) are not reachable from any web page, so they were left out. NOT seen on a device.
 
 Branch `mobile-parity/change-email` (2026-12-21, stacked on `mobile-parity/playground-characters`, pushed, not merged): Profile, Change email: the new address and the current password (`UpdateProfile` now sends `currentPassword`, as the server requires for an email change and the web's Settings does). Checked before sending by `emailChangeProblem` (tested). Also on this branch: as on the web, sign-up now opens Face ID setup with a short welcome and "Skip for now" (`face-id?welcome=1`). NOT seen on a device.
+
+Emulator run 2026-12-22 (first time on a device; top branch `mobile-parity/change-email`, Android app rebuilt with the `expo-camera` and `expo-av` plugins; the build needs JDK 21, the default JDK 25 breaks Gradle 8.13 with "Error resolving plugin ... 25.0.5.1", so build with `JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64`). PASSED: the new build starts and signs in; Voice ID setup (microphone prompt, 6 second recording, listen back, upload, status On): the voice engine ACCEPTS the AAC `.m4a`, so the recorder format stays; the multipart upload from React Native reached the backend with the file intact; Voice cloning (typed text, job followed, Play started audio). FIXED (`344cb5b`, backend, needed because nothing could finish locally without it): `pollJobStatus` in `voiceCloningService.ts` did not send `x-service-key`, so the engine answered 403 "Invalid Service Key" to every poll; production hides this only because the webhook normally delivers the result. NOT tested: Voice ID sign-in and a real voice (needs a person speaking the code; the test clip was ambient noise only), Face ID and Playground (the AVD front camera is `none`), chat documents, long press delete, Retry, Security activity, Change email, light theme. No Argent flow recorded yet.
 
 Mobile still lacks: voice transcription (speech to text), push notifications.
 
