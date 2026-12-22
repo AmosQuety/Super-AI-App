@@ -52,6 +52,7 @@
     "lucide-react-native": "^0.544.0",
     "nativewind": "4.1.23",
     "prettier-plugin-tailwindcss": "^0.5.14",
+    "query-string": "^9.5.1",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-hook-form": "^7.63.0",
