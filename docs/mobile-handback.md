@@ -130,8 +130,8 @@ rule exists and never deletes rows, which is what production needs. Reviewed, no
 | Feature                               | Result                                                                                                                                               |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Characters: add a person, Test a face | Passed ("Amos is now in Test workspace"; test says "That's Amos, 100% sure")                                                                         |
-| Face ID setup                         | Passed ("Face ID is on"). The emulator still gives a black still unless the camera preview is open for a few seconds first, so wait before capturing |
-| Face ID sign-in                       | Passed (a real face matched the enrolled print, so the print is not a black frame)                                                                   |
+| Face ID setup | NOT PROVEN. The app said "Face ID is on", but the emulator's still capture is black, so the saved print was almost certainly a black frame |
+| Face ID sign-in | NOT PROVEN, and it exposed a hole: the engine answered GRANTED as the test account (99.74%) for a plain black image, because black matched the black print. Needs a real face on a physical phone |
 | Twin-O-Meter percentage               | Passed (same photo twice: "It's a match", 100%, bar drawn)                                                                                           |
 | Knowledge off-switch                  | Passed (off: the assistant says it has no note; on again: it quotes PELICAN-742 and Kingfisher)                                                      |
 | New chat Knowledge button             | Passed (shows "Knowledge: 1 on" before the first message)                                                                                            |
@@ -157,6 +157,10 @@ example an `overrides` entry that keeps `query-string` at a patched 7.x (7.1.3 a
 the app after sign-in, not only the type check and bundle export, because a type check cannot see
 this: the failure only shows when the navigation code runs. Anything else that moved a dependency
 across a major version in the same commit deserves the same check.
+
+### Correction (same day)
+
+An earlier line here said Face ID sign-in passed because a real face matched. That was wrong: the emulator captures black stills, so a black frame was enrolled and a black frame signed in. Characters (gallery photo, "That's Amos, 100% sure") and Twin-O-Meter did use a real face and are fine.
 
 ### Also worth knowing
 
