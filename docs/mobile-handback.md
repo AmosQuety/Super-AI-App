@@ -119,3 +119,51 @@ Mobile `npx tsc --noEmit` clean; `npx eslint` 0 errors (one old warning in `hook
 `npm test` 6 of 6; backend `npm run test:clients` passes (95 documents). `prettier -c` flags 11 older
 files that this stack did not touch (the recorded `.argent/flows` YAMLs, `cesconfig.jsonc`,
 `global.css`).
+
+## Retest results, second run (2026-12-22, on `fix-issues-branch` at 658a05b)
+
+Engine fixed first: the unique constraint on `face_embeddings (user_id, workspace_id, name)` was added
+by hand on production (after removing 4 older duplicate rows, keeping the newest per person), so
+`/register` now succeeds. Your migration `20261222_face_embeddings_unique` skips itself when such a
+rule exists and never deletes rows, which is what production needs. Reviewed, no change asked.
+
+| Feature                               | Result                                                                                                                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Characters: add a person, Test a face | Passed ("Amos is now in Test workspace"; test says "That's Amos, 100% sure")                                                                         |
+| Face ID setup                         | Passed ("Face ID is on"). The emulator still gives a black still unless the camera preview is open for a few seconds first, so wait before capturing |
+| Face ID sign-in                       | Passed (a real face matched the enrolled print, so the print is not a black frame)                                                                   |
+| Twin-O-Meter percentage               | Passed (same photo twice: "It's a match", 100%, bar drawn)                                                                                           |
+| Knowledge off-switch                  | Passed (off: the assistant says it has no note; on again: it quotes PELICAN-742 and Kingfisher)                                                      |
+| New chat Knowledge button             | Passed (shows "Knowledge: 1 on" before the first message)                                                                                            |
+| Clearer face error on a failed save   | Not triggered (nothing failed now that the engine works)                                                                                             |
+| Covered-face refusal                  | Not tested (needs a person covering their face at the camera)                                                                                        |
+
+### Regression found on this branch: sign-in crashes the app (please fix)
+
+`a48b7a2 fix(deps): patch vulnerable mobile dependencies` added `"query-string": "^9.5.1"` to
+`mobile/App/package.json`. `query-string` 9.x is ESM-only (`"type": "module"`, named exports only),
+but expo-router's `getPathFromState` does `import queryString from 'query-string'` and needs the
+CommonJS 7.x that was there before (7.1.3). With 9.5.1 installed, the first screen after sign-in
+fails with a red Render Error: `queryString.stringify is not a function (it is undefined)`, from
+`getPathFromState.js` (273:48) inside `ProtectedRoute`. Every sign-in method hits it, and a cold start
+with a saved session too.
+
+Confirmed by installing 7.1.3 locally (`npm install query-string@7.1.3 --no-save`, Metro cache
+cleared): the same sign-in then opens Home normally.
+
+Please remove the top-level `query-string` dependency and handle the advisory another way, for
+example an `overrides` entry that keeps `query-string` at a patched 7.x (7.1.3 already uses a fixed
+`decode-uri-component`), or patch whatever `npm audit` actually flagged. Re-run `npm ci`, then check
+the app after sign-in, not only the type check and bundle export, because a type check cannot see
+this: the failure only shows when the navigation code runs. Anything else that moved a dependency
+across a major version in the same commit deserves the same check.
+
+### Also worth knowing
+
+- The engine's `/register` runs DeepFace with `enforce_detection=False`, so a photo with no face (or
+  a black frame) is accepted and saved as a face print. Face ID and Characters can therefore be
+  enrolled from a faceless image. This is in the engine repo (Hugging Face Space), not this one;
+  worth a decision by the developer.
+- The engine logs every request header, including the shared `x-service-key`. The key was shown in
+  full in a pasted log on 2026-12-22 and should be rotated (engine Space secret, backend `.env`, and
+  the Render environment), and header logging stopped.
