@@ -8,8 +8,7 @@ import { logger } from "./logger";
 //
 // Counts are kept in memory and written as one summary line to the process output every few
 // minutes (see startMetricSummary), which a host such as Render shows in its Logs page. They are
-// also offered to Sentry, but the backend never starts Sentry (initSentry has no caller), so that
-// part does nothing today; the summary line is what actually works.
+// also sent to Sentry as metrics when Sentry is running (src/instrument.ts, SENTRY_DSN set).
 type MetricSink = (name: string, attributes: Record<string, string>) => void;
 
 export const MAX_METRIC_KEYS = 500;

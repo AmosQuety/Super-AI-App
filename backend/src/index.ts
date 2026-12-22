@@ -1,8 +1,9 @@
 // src/index.ts
 
+// Sentry starts here, before anything else is imported (see instrument.ts).
+import "./instrument";
 import { webhookSecretProblem } from "./auth/webhookAuth";
 import './utils/quietConsole';
-import "./utils/sentry"; 
 import * as Sentry from "@sentry/node";
 
 // NOW import everything else
