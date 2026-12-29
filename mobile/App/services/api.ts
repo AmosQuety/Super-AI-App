@@ -8,6 +8,7 @@ import { Config } from '../libs/config';
 import { AuthCredentials, AuthResponse, Chat, User } from '../libs/types';
 import { replaceTokenIfSessionUnchanged, TokenStore, TokenSwapResult } from '../libs/token-swap';
 import { storageService } from './storage';
+import { forgetPushBeforeSignOut } from './push-notifications';
 import type { FileUpload } from '../libs/uploads';
 import { apolloClient } from '../libs/apollo-client';
 import {
@@ -380,6 +381,8 @@ class ApiService {
   // Utility Methods
   // Clears the stored login and the Apollo cache so the next user on this device sees none of it.
   async logout(): Promise<void> {
+    // While the sign-in token still works, so the server can stop sending to this phone.
+    await forgetPushBeforeSignOut();
     await storageService.clearAuth();
     await apolloClient?.clearStore();
   }

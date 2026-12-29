@@ -22,6 +22,12 @@
         }
       ],
       [
+        "expo-notifications",
+        {
+          "defaultChannel": "tasks"
+        }
+      ],
+      [
         "expo-av",
         {
           "microphonePermission": "Xemora uses the microphone for Voice ID and voice cloning."

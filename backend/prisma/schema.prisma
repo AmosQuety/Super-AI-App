@@ -24,6 +24,7 @@ model User {
   chats     Chat[]
   tasks     Task[]
   pushSubscriptions PushSubscription[]
+  mobilePushTokens  MobilePushToken[]
   pushDeliveryEvents PushDeliveryEvent[]
   images    ImageGeneration[]
   audioJobs AudioJob[]
@@ -217,6 +218,25 @@ model PushSubscription {
   @@index([userId, isActive])
   @@index([userId, updatedAt(sort: Desc)])
   @@map("push_subscriptions")
+}
+
+// Expo push tokens of the mobile app, one row per installed app (the web uses PushSubscription).
+model MobilePushToken {
+  id                String    @id @default(cuid())
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId            String
+  token             String    @unique
+  platform          String
+  deviceLabel       String?
+  isActive          Boolean   @default(true)
+  lastSuccessAt     DateTime?
+  lastFailureAt     DateTime?
+  lastFailureReason String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId, isActive])
+  @@map("mobile_push_tokens")
 }
 
 model PushDeliveryEvent {

@@ -24,3 +24,7 @@ android
 
 # Compiled output of npm run test:session
 .test-build/
+
+# Firebase config for push notifications; added by the owner, not committed (see app.config.js)
+google-services.json
+GoogleService-Info.plist

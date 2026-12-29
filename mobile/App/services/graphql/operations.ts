@@ -513,3 +513,27 @@ export const VERIFY_IN_WORKSPACE = gql`
     }
   }
 `;
+
+// Push notifications on this phone, through Expo's push service.
+export const REGISTER_MOBILE_PUSH_TOKEN = gql`
+  mutation RegisterMobilePushToken($input: RegisterMobilePushTokenInput!) {
+    registerMobilePushToken(input: $input) {
+      id
+      platform
+      deviceLabel
+      isActive
+    }
+  }
+`;
+
+export const UNREGISTER_MOBILE_PUSH_TOKEN = gql`
+  mutation UnregisterMobilePushToken($token: String!) {
+    unregisterMobilePushToken(token: $token)
+  }
+`;
+
+export const TRACK_PUSH_ENGAGEMENT = gql`
+  mutation TrackPushEngagement($taskId: ID!, $eventType: PushEngagementEventType!) {
+    trackPushEngagement(taskId: $taskId, eventType: $eventType)
+  }
+`;

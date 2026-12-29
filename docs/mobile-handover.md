@@ -195,11 +195,9 @@ chat history and send mutations, which live in `app/features/chats/[id].tsx`.
 
 ## Known gaps (not built)
 
-- **Push notifications.** The backend sends Web Push (VAPID) to browsers only. Mobile needs
-  `expo-notifications`, a Firebase project (google-services.json and FCM credentials; an APNs key
-  for iOS) and a backend change to store Expo push tokens and send through Expo's push service.
-  This is the developer's decision; do not start it without their yes. Finished work already
-  shows on AI tasks.
+- **Push notifications** are built on `feature/mobile-push` (see PROGRESS.md). A phone test needs
+  the developer's Expo project id and Firebase `google-services.json` first; without them the
+  Notifications screen says the build is not set up for notifications.
 - **Speech to text.** The web's Voice Lab transcript uses the browser's speech recognition; mobile
   would need a native speech-recognition package, which needs the developer's yes.
 - **Chat reply formatting** exists only on the developer's computer (`libs/markdown.ts`,

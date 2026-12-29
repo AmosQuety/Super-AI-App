@@ -1,7 +1,7 @@
 // app/_layout.tsx
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { AuthProvider } from 'hooks/use-auth';
+import { AuthProvider, useAuth } from 'hooks/use-auth';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { apolloClient } from '../libs/apollo-client';
 import '../global.css';
 import { ErrorBoundary } from 'components/ui/error-boundary';
 import { ThemeProvider, useAppTheme } from '../hooks/use-app-theme';
+import { usePushNotifications } from '../hooks/use-push-notifications';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +26,8 @@ const queryClient = new QueryClient({
 // Inside ThemeProvider, so that the status bar and the navigator can follow the theme.
 function ThemedNavigator() {
   const { theme, palette } = useAppTheme();
+  const { user } = useAuth();
+  usePushNotifications(user?.id ?? null);
 
   return (
     <>

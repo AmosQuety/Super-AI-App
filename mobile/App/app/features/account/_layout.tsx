@@ -10,6 +10,7 @@ export default function AccountLayout() {
       <Stack.Screen name="assistant-settings" options={{ title: 'Assistant settings' }} />
       <Stack.Screen name="face-id" options={{ title: 'Face ID' }} />
       <Stack.Screen name="voice-id" options={{ title: 'Voice ID' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
     </Stack>
   );
 }
