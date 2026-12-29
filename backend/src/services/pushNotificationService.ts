@@ -4,6 +4,7 @@ import { logger } from "../utils/logger";
 import { createHash } from "node:crypto";
 import { OpsAlertingService } from "./opsAlertingService";
 import { featureFlags, isPushEnabledForUser } from "../config/featureFlags";
+import { buildExpoMessages, isExpoPushToken, sendExpoPush, ExpoSendOptions } from "./expoPushService";
 
 export interface RegisterPushSubscriptionInput {
   endpoint: string;
@@ -12,6 +13,14 @@ export interface RegisterPushSubscriptionInput {
   deviceLabel?: string | null;
   userAgent?: string | null;
 }
+
+export interface RegisterMobilePushTokenInput {
+  token: string;
+  platform: string;
+  deviceLabel?: string | null;
+}
+
+const MOBILE_PLATFORMS = new Set(["android", "ios"]);
 
 export interface PushNotificationConfig {
   enabled: boolean;
@@ -57,6 +66,28 @@ const FEATURE_LABEL_MAP: Record<string, string> = {
   document_ingestion: "Document ingestion",
 };
 
+export interface MobileDeliveryResult {
+  sent: number;
+  failed: number;
+  transientFailed: number;
+  cleanedUp: number;
+}
+
+function emptyMobileResult(): MobileDeliveryResult {
+  return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0 };
+}
+
+// Chat tasks keep their chat's id in metadata; the app needs it to open the right chat.
+function chatIdFromMetadata(metadata: string | null | undefined): string | null {
+  if (!metadata) return null;
+  try {
+    const parsed = JSON.parse(metadata);
+    return parsed && typeof parsed.chatId === "string" && parsed.chatId ? parsed.chatId : null;
+  } catch {
+    return null;
+  }
+}
+
 let vapidWarningLogged = false;
 
 export class PushNotificationService {
@@ -66,7 +97,10 @@ export class PushNotificationService {
   private readonly initialBackoffMs: number;
   private readonly opsAlertingService: OpsAlertingService;
 
-  constructor(private readonly prisma: PrismaClient) {
+  constructor(
+    private readonly prisma: PrismaClient,
+    private readonly expoSendOptions: ExpoSendOptions = {},
+  ) {
     this.publicKey = process.env.VAPID_PUBLIC_KEY ?? null;
     this.enabled = Boolean(this.publicKey && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT);
     this.maxSendAttempts = Math.max(1, Number(process.env.PUSH_MAX_SEND_ATTEMPTS ?? 3));
@@ -157,28 +191,94 @@ export class PushNotificationService {
     });
   }
 
+  // Mobile push goes through Expo's push service, so it needs no VAPID keys and works even
+  // when browser push is not configured.
+  async registerMobileToken(userId: string, input: RegisterMobilePushTokenInput) {
+    if (!featureFlags.pushEnabled) {
+      throw new Error("Push notifications are turned off on the server");
+    }
+    const token = input.token.trim();
+    if (!isExpoPushToken(token)) {
+      throw new Error("That is not a valid Expo push token");
+    }
+    const platform = input.platform.trim().toLowerCase();
+    if (!MOBILE_PLATFORMS.has(platform)) {
+      throw new Error("Platform must be android or ios");
+    }
+    const deviceLabel = input.deviceLabel?.trim().slice(0, 120) || null;
+
+    // A token belongs to one install; if another account signed in on the same phone, it moves.
+    return this.prisma.mobilePushToken.upsert({
+      where: { token },
+      create: { userId, token, platform, deviceLabel, isActive: true },
+      update: {
+        userId,
+        platform,
+        deviceLabel,
+        isActive: true,
+        lastFailureAt: null,
+        lastFailureReason: null,
+      },
+    });
+  }
+
+  async unregisterMobileToken(userId: string, token: string) {
+    const existing = await this.prisma.mobilePushToken.findFirst({
+      where: { userId, token: token.trim() },
+    });
+    if (!existing) {
+      return null;
+    }
+    return this.prisma.mobilePushToken.update({
+      where: { id: existing.id },
+      data: { isActive: false, lastFailureReason: "User turned off notifications" },
+    });
+  }
+
+  async listMobileTokens(userId: string) {
+    return this.prisma.mobilePushToken.findMany({
+      where: { userId, isActive: true },
+      orderBy: { updatedAt: "desc" },
+    });
+  }
+
   async notifyTaskEvent(input: PushPayloadOptions) {
-    if (!this.enabled || !featureFlags.pushEnabled) {
-      return { sent: 0, cleanedUp: 0 };
+    if (!featureFlags.pushEnabled) {
+      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0, mobile: emptyMobileResult() };
     }
 
     if (input.status !== "completed" && input.status !== "failed") {
-      return { sent: 0, cleanedUp: 0 };
+      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0, mobile: emptyMobileResult() };
     }
 
     const task = await this.prisma.task.findUnique({
       where: { id: input.taskId },
-      select: { userId: true },
+      select: { userId: true, metadata: true },
     });
 
     if (!task) {
-      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0 };
+      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0, mobile: emptyMobileResult() };
     }
 
     const userId = input.userId ?? task.userId;
 
     if (!isPushEnabledForUser(userId)) {
-      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0 };
+      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0, mobile: emptyMobileResult() };
+    }
+
+    let mobile = emptyMobileResult();
+    try {
+      mobile = await this.notifyMobileTokens(input, task.userId, chatIdFromMetadata(task.metadata));
+    } catch (error: any) {
+      // Mobile delivery must never stop browser delivery or the task pipeline.
+      logger.warn("[push] mobile delivery crashed", { taskId: input.taskId, error: error?.message });
+    }
+
+    if (!this.enabled) {
+      if (mobile.failed > 0) {
+        await this.opsAlertingService.checkPushFailureSpike();
+      }
+      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0, mobile };
     }
 
     const subscriptions = await this.prisma.pushSubscription.findMany({
@@ -193,7 +293,10 @@ export class PushNotificationService {
       orderBy: { updatedAt: "desc" },
     });
     if (subscriptions.length === 0) {
-      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0 };
+      if (mobile.failed > 0) {
+        await this.opsAlertingService.checkPushFailureSpike();
+      }
+      return { sent: 0, failed: 0, transientFailed: 0, cleanedUp: 0, mobile };
     }
 
     const payload = this.buildTaskPayload(input);
@@ -282,11 +385,108 @@ export class PushNotificationService {
       });
     }
 
-    if (failed > 0) {
+    if (failed > 0 || mobile.failed > 0) {
       await this.opsAlertingService.checkPushFailureSpike();
     }
 
-    return { sent, failed, transientFailed, cleanedUp };
+    return { sent, failed, transientFailed, cleanedUp, mobile };
+  }
+
+  private async notifyMobileTokens(
+    input: PushPayloadOptions,
+    userId: string,
+    chatId: string | null,
+  ): Promise<MobileDeliveryResult> {
+    const tokens = await this.prisma.mobilePushToken.findMany({
+      where: { userId, isActive: true },
+      select: { id: true, token: true },
+      orderBy: { updatedAt: "desc" },
+    });
+    if (tokens.length === 0) {
+      return emptyMobileResult();
+    }
+
+    const notification = this.buildMobileNotification(input, chatId);
+    const outcomes = await sendExpoPush(
+      buildExpoMessages(tokens.map((row) => row.token), notification),
+      this.expoSendOptions,
+    );
+    const idByToken = new Map(tokens.map((row) => [row.token, row.id]));
+    const result = emptyMobileResult();
+
+    for (const outcome of outcomes) {
+      const id = idByToken.get(outcome.token);
+      if (!id) continue;
+
+      if (outcome.status === "sent") {
+        result.sent += 1;
+        await this.prisma.mobilePushToken.update({
+          where: { id },
+          data: { lastSuccessAt: new Date(), lastFailureAt: null, lastFailureReason: null },
+        });
+        await this.recordDeliveryEvent({
+          userId,
+          taskId: input.taskId,
+          endpoint: outcome.token,
+          eventType: "sent",
+          deliveryClass: "success",
+          attemptCount: 1,
+          metadata: { channel: "expo", ticketId: outcome.ticketId },
+        });
+        continue;
+      }
+
+      result.failed += 1;
+      const unregistered = outcome.status === "unregistered";
+      const transient = outcome.status === "failed" && outcome.transient;
+      if (transient) result.transientFailed += 1;
+      if (unregistered) result.cleanedUp += 1;
+
+      logger.warn("[push] mobile notification delivery failed", {
+        taskId: input.taskId,
+        tokenId: id,
+        failureReason: outcome.reason,
+      });
+
+      await this.prisma.mobilePushToken.update({
+        where: { id },
+        data: {
+          // Expo says the app was uninstalled or lost permission; stop sending to it.
+          ...(unregistered ? { isActive: false } : {}),
+          lastFailureAt: new Date(),
+          lastFailureReason: outcome.reason,
+        },
+      });
+      await this.recordDeliveryEvent({
+        userId,
+        taskId: input.taskId,
+        endpoint: outcome.token,
+        eventType: "failed",
+        deliveryClass: transient ? "transient" : "permanent",
+        attemptCount: 1,
+        metadata: { channel: "expo", failureReason: outcome.reason },
+      });
+    }
+
+    return result;
+  }
+
+  private buildMobileNotification(input: PushPayloadOptions, chatId: string | null) {
+    const label = FEATURE_LABEL_MAP[input.feature] ?? "Task";
+    const completed = input.status === "completed";
+    return {
+      title: `${label} ${completed ? "is ready" : "needs attention"}`,
+      body: completed
+        ? "Your results are ready. Open Xemora to continue."
+        : "The task failed. Open Xemora to review details.",
+      // The app turns these into a screen with the same rules it uses for its task list.
+      data: {
+        taskId: input.taskId,
+        feature: input.feature,
+        status: input.status,
+        chatId,
+      },
+    };
   }
 
   async recordEngagementEvent(

@@ -155,6 +155,14 @@ export default function ProfileScreen() {
             onPress={() => router.push('/features/account/voice-id')}
           />
           <Button
+            testID="profile-notifications"
+            title="Notifications"
+            accessibilityHint="Turn on or off notifications when an AI task is ready."
+            variant="outline"
+            className="mt-3"
+            onPress={() => router.push('/features/account/notifications')}
+          />
+          <Button
             testID="profile-security-activity"
             title="Security activity"
             accessibilityHint="Shows recent sign-ins, failed attempts and account changes."

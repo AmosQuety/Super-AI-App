@@ -52,6 +52,17 @@ export const typeDefs = gql`
     updatedAt: DateTime!
   }
 
+  type MobilePushToken {
+    id: ID!
+    platform: String!
+    deviceLabel: String
+    isActive: Boolean!
+    lastSuccessAt: DateTime
+    lastFailureAt: DateTime
+    createdAt: DateTime!
+    updatedAt: DateTime!
+  }
+
   type PushDeliveryMetrics {
     windowMinutes: Int!
     sent: Int!
@@ -319,7 +330,15 @@ export const typeDefs = gql`
 
     registerPushSubscription(input: RegisterPushSubscriptionInput!): PushSubscription!
     unregisterPushSubscription(endpoint: String!): Boolean!
+    registerMobilePushToken(input: RegisterMobilePushTokenInput!): MobilePushToken!
+    unregisterMobilePushToken(token: String!): Boolean!
     trackPushEngagement(taskId: ID!, eventType: PushEngagementEventType!, metadata: String): Boolean!
+  }
+
+  input RegisterMobilePushTokenInput {
+    token: String!
+    platform: String!
+    deviceLabel: String
   }
 
   input RegisterPushSubscriptionInput {

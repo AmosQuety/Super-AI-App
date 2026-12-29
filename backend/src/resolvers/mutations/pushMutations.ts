@@ -1,4 +1,4 @@
-import { AuthenticationError } from "apollo-server-express";
+import { AuthenticationError, UserInputError } from "apollo-server-express";
 import { AppContext } from "../types/context";
 
 export const pushMutations = {
@@ -25,6 +25,38 @@ export const pushMutations = {
 
     const subscription = await context.pushNotificationService.unregisterSubscription(context.user.userId, endpoint);
     return Boolean(subscription);
+  },
+
+  registerMobilePushToken: async (
+    _: any,
+    { input }: { input: { token: string; platform: string; deviceLabel?: string | null } },
+    context: AppContext,
+  ) => {
+    if (!context.user) {
+      throw new AuthenticationError("You must be logged in to turn on notifications");
+    }
+
+    try {
+      return await context.pushNotificationService.registerMobileToken(context.user.userId, input);
+    } catch (error: any) {
+      if (error instanceof Error && !("code" in error)) {
+        throw new UserInputError(error.message);
+      }
+      throw error;
+    }
+  },
+
+  unregisterMobilePushToken: async (
+    _: any,
+    { token }: { token: string },
+    context: AppContext,
+  ) => {
+    if (!context.user) {
+      throw new AuthenticationError("You must be logged in to turn off notifications");
+    }
+
+    const removed = await context.pushNotificationService.unregisterMobileToken(context.user.userId, token);
+    return Boolean(removed);
   },
 
   trackPushEngagement: async (
