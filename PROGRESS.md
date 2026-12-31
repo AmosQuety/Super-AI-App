@@ -1,6 +1,14 @@
 # Progress
 
-Last updated: 2026-12-29
+Last updated: 2026-12-31
+
+## Status on 2026-12-31 (read this first; older entries below still say "not merged")
+- All mobile parity work and push notifications (PR #15) are in `master` (`03057ae`).
+- PASSED on the emulator, build from `master`: password sign-in (the `query-string` crash is gone), reopening the app while signed in, Home, Profile, sign out. Flow `qa-auth-signin-home-signout` passes twice in a row after an update for the new Home and Profile; the update and a `profile-sign-out` test id are NOT committed yet.
+- DECIDED: speech to text uses the phone's own speech recognition. Open: on-device only, or allow the network (audio may go to Google or Apple); which package.
+- NEXT: (1) chat reply formatting, committed only locally as `f9f55d4` on `mobile-parity/chat-formatting`; (2) light theme and voice cloning recheck; (3) eight other flows still look for "Recent chats", which is now below the fold; (4) speech to text; (5) push on a device, needs the Expo and Firebase setup below; (6) Face ID, Magic Mirror and Voice ID sign-in with a real phone and person.
+- CHECK: `prisma db push` wants to drop `DocumentChunk_embedding_ivfflat_idx`. The build script uses `migrate deploy`, but notes below say Render uses `db push`. Confirm which one runs and that production still has the index.
+- Emulator: a Gradle build next to Docker and the emulator ran this computer out of memory and Linux killed Docker. Build with the emulator closed. `-gpu host` crashed; `-gpu swiftshader_indirect` works. Its Wi-Fi can drop for a few seconds, which shows as "Network request failed".
 
 ## Now
 Mobile parity is not finished (developer, 2026-11-28: the app must look like the web app and have its features). Decided: dark by default plus a light mode.
