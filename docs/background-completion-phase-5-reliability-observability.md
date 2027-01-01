@@ -69,6 +69,9 @@ This query can be scraped/polled by your ops dashboard tool.
 
 - Structured error logs with [ops-alert] markers.
 - Optional webhook notifications via OPS_ALERT_WEBHOOK_URL.
+  The body has a `text` field, so a Slack incoming webhook can be used directly. The URL is a
+  secret and is never logged. If the webhook refuses an alert or does not answer within 5 seconds,
+  a warning is logged and that kind of alert can be sent again after 1 minute.
 
 ### Spike thresholds (env)
 

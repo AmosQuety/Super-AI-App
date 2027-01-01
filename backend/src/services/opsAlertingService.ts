@@ -1,7 +1,10 @@
 import { PrismaClient } from "@prisma/client";
 import { logger } from "../utils/logger";
 
-const alertCooldownByKey: Record<string, number> = {};
+// A failed webhook is tried again after this, not at once: each try can hold up notifications.
+const WEBHOOK_RETRY_MS = 60_000;
+
+const quietUntilByKey: Record<string, number> = {};
 
 function getCutoff(windowMinutes: number): Date {
   return new Date(Date.now() - windowMinutes * 60 * 1000);
@@ -20,6 +23,23 @@ function parseJsonSafe(value?: string | null): Record<string, unknown> {
     return {};
   }
   return {};
+}
+
+type AlertPayload = { message: string } & Record<string, unknown>;
+
+// Slack shows only the "text" field: the message first, then one line for each detail.
+function buildAlertText(alertKey: string, { message, ...details }: AlertPayload): string {
+  const lines = Object.entries(details).map(([name, value]) => `${name}: ${String(value)}`);
+  return [`[${alertKey}] ${message}`, ...lines].join("\n");
+}
+
+// The webhook URL is a secret and fetch can repeat it in error messages, so only a code is logged.
+function describeWebhookError(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return "UnknownError";
+  }
+  const { cause } = error as Error & { cause?: { code?: unknown } };
+  return typeof cause?.code === "string" ? cause.code : error.name;
 }
 
 export class OpsAlertingService {
@@ -85,14 +105,14 @@ export class OpsAlertingService {
     });
   }
 
-  private async emitAlertWithCooldown(alertKey: string, cooldownMs: number, payload: Record<string, unknown>) {
+  private async emitAlertWithCooldown(alertKey: string, cooldownMs: number, payload: AlertPayload): Promise<void> {
     const now = Date.now();
-    const lastSentAt = alertCooldownByKey[alertKey] ?? 0;
-    if (now - lastSentAt < cooldownMs) {
+    if (now < (quietUntilByKey[alertKey] ?? 0)) {
       return;
     }
 
-    alertCooldownByKey[alertKey] = now;
+    // Claimed before sending, so failures arriving together raise one alert and not one each.
+    quietUntilByKey[alertKey] = now + cooldownMs;
     logger.error("[ops-alert] threshold exceeded", {
       alertKey,
       ...payload,
@@ -103,11 +123,22 @@ export class OpsAlertingService {
       return;
     }
 
+    const failure = await this.sendToWebhook(webhookUrl, alertKey, payload);
+    if (failure) {
+      logger.warn("[ops-alert] webhook dispatch failed", { alertKey, reason: failure });
+      // Nobody saw this alert, so the next one does not wait for the whole cooldown.
+      quietUntilByKey[alertKey] = Date.now() + Math.min(WEBHOOK_RETRY_MS, cooldownMs);
+    }
+  }
+
+  // Returns why the alert did not arrive, or null when the webhook accepted it.
+  private async sendToWebhook(webhookUrl: string, alertKey: string, payload: AlertPayload): Promise<string | null> {
     try {
-      await fetch(webhookUrl, {
+      const response = await fetch(webhookUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          text: buildAlertText(alertKey, payload),
           alertKey,
           timestamp: new Date().toISOString(),
           ...payload,
@@ -115,11 +146,9 @@ export class OpsAlertingService {
         // A webhook that never answers must not hold up the notifications waiting behind it.
         signal: AbortSignal.timeout(5_000),
       });
+      return response.ok ? null : `HTTP ${response.status}`;
     } catch (error) {
-      logger.warn("[ops-alert] webhook dispatch failed", {
-        alertKey,
-        message: error instanceof Error ? error.message : String(error),
-      });
+      return describeWebhookError(error);
     }
   }
 
