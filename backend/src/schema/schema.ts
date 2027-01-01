@@ -67,6 +67,8 @@ export const typeDefs = gql`
     windowMinutes: Int!
     sent: Int!
     failed: Int!
+    # Accepted by Expo, but delivery is not confirmed (no receipt yet, or none kept).
+    unconfirmed: Int!
     clicked: Int!
     openedApp: Int!
     transientFailures: Int!

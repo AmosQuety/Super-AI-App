@@ -51,13 +51,18 @@ export type ExpoTicketOutcome =
   | { token: string; status: "sent"; ticketId: string | null }
   // The token belongs to an app that was uninstalled or had notifications turned off; stop using it.
   | { token: string; status: "unregistered"; reason: string }
-  | { token: string; status: "failed"; reason: string; transient: boolean };
+  | { token: string; status: "failed"; reason: string; transient: boolean; code?: string };
 
 interface ExpoTicket {
   status?: string;
   id?: string;
   message?: string;
   details?: { error?: string };
+}
+
+// Rate limits pass on their own; a bad credential or message does not.
+export function isTransientExpoError(code: string | null): boolean {
+  return code === "MessageRateExceeded";
 }
 
 // Reads Expo's answer for one batch. Expo returns one ticket per message, in the same order.
@@ -75,8 +80,7 @@ export function readExpoTickets(tokens: string[], body: unknown): ExpoTicketOutc
     const code = ticket.details?.error ?? "UnknownError";
     const reason = `${code}${ticket.message ? `: ${ticket.message}` : ""}`.slice(0, 500);
     if (code === "DeviceNotRegistered") return { token, status: "unregistered", reason };
-    // Rate limits and Expo's own trouble pass; a bad credential or message does not.
-    return { token, status: "failed", reason, transient: code === "MessageRateExceeded" };
+    return { token, status: "failed", reason, transient: isTransientExpoError(code), code };
   });
 }
 

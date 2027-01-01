@@ -58,6 +58,7 @@ Returns:
 - openedApp
 - transientFailures
 - permanentFailures
+- unconfirmed (mobile pushes Expo accepted whose delivery is not confirmed; not counted in sent or failureRate)
 - failureRate
 
 This query can be scraped/polled by your ops dashboard tool.

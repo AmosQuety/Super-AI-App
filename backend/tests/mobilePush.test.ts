@@ -212,6 +212,7 @@ async function registrationChecksTheToken() {
   assert.deepEqual(upserts[0].where, { token: TOKEN_A });
   assert.equal(upserts[0].update.userId, "user-1", "a token moves to whoever signed in last on that phone");
   assert.equal(upserts[0].create.platform, "android");
+  assert.ok(upserts[0].update.registeredAt instanceof Date, "registering again makes older receipts out of date");
 }
 
 async function unregisteringOnlyTouchesYourOwnToken() {

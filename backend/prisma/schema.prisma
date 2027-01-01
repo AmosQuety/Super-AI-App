@@ -232,6 +232,9 @@ model MobilePushToken {
   lastSuccessAt     DateTime?
   lastFailureAt     DateTime?
   lastFailureReason String?
+  // When the app last registered this phone; an older "uninstalled" receipt is then out of date.
+  registeredAt      DateTime?
+  deliveryEvents    PushDeliveryEvent[]
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -253,8 +256,17 @@ model PushDeliveryEvent {
   providerStatusCode Int?
   attemptCount      Int?
   metadata          String?
+  // Expo pushes only: the ticket Expo gave, and what its receipt said later
+  // (pending, delivered, failed or unknown).
+  mobilePushToken   MobilePushToken? @relation(fields: [mobilePushTokenId], references: [id], onDelete: SetNull)
+  mobilePushTokenId String?
+  ticketId          String?
+  receiptStatus     String?
+  receiptError      String?
+  receiptCheckedAt  DateTime?
   createdAt         DateTime @default(now())
 
+  @@index([receiptStatus, createdAt])
   @@index([createdAt(sort: Desc)])
   @@index([userId, createdAt(sort: Desc)])
   @@index([eventType, createdAt(sort: Desc)])

@@ -4,7 +4,8 @@ import { logger } from "../utils/logger";
 import { createHash } from "node:crypto";
 import { OpsAlertingService } from "./opsAlertingService";
 import { featureFlags, isPushEnabledForUser } from "../config/featureFlags";
-import { buildExpoMessages, isExpoPushToken, sendExpoPush, ExpoSendOptions } from "./expoPushService";
+import { buildExpoMessages, isExpoPushToken, isTransientExpoError, sendExpoPush, ExpoSendOptions } from "./expoPushService";
+import { isCredentialError } from "./expoPushReceipts";
 
 export interface RegisterPushSubscriptionInput {
   endpoint: string;
@@ -65,6 +66,13 @@ const FEATURE_LABEL_MAP: Record<string, string> = {
   voice_registration: "Voice registration",
   document_ingestion: "Document ingestion",
 };
+
+interface DeliveryMetricEvent {
+  eventType: string;
+  deliveryClass: string | null;
+  receiptStatus: string | null;
+  receiptError: string | null;
+}
 
 export interface MobileDeliveryResult {
   sent: number;
@@ -207,15 +215,18 @@ export class PushNotificationService {
     }
     const deviceLabel = input.deviceLabel?.trim().slice(0, 120) || null;
 
+    const registeredAt = new Date();
+
     // A token belongs to one install; if another account signed in on the same phone, it moves.
     return this.prisma.mobilePushToken.upsert({
       where: { token },
-      create: { userId, token, platform, deviceLabel, isActive: true },
+      create: { userId, token, platform, deviceLabel, isActive: true, registeredAt },
       update: {
         userId,
         platform,
         deviceLabel,
         isActive: true,
+        registeredAt,
         lastFailureAt: null,
         lastFailureReason: null,
       },
@@ -431,7 +442,9 @@ export class PushNotificationService {
           eventType: "sent",
           deliveryClass: "success",
           attemptCount: 1,
-          metadata: { channel: "expo", ticketId: outcome.ticketId },
+          metadata: { channel: "expo" },
+          mobilePushTokenId: id,
+          ticketId: outcome.ticketId,
         });
         continue;
       }
@@ -465,7 +478,11 @@ export class PushNotificationService {
         deliveryClass: transient ? "transient" : "permanent",
         attemptCount: 1,
         metadata: { channel: "expo", failureReason: outcome.reason },
+        mobilePushTokenId: id,
       });
+      if (outcome.status === "failed" && outcome.code && isCredentialError(outcome.code)) {
+        await this.opsAlertingService.alertPushCredentialsRejected(outcome.code);
+      }
     }
 
     return result;
@@ -510,22 +527,37 @@ export class PushNotificationService {
     const cutoff = new Date(Date.now() - minutes * 60 * 1000);
 
     const prismaAny = this.prisma as any;
-    const events: Array<{ eventType: string; deliveryClass: string | null }> = await prismaAny.pushDeliveryEvent.findMany({
+    const events: DeliveryMetricEvent[] = await prismaAny.pushDeliveryEvent.findMany({
       where: {
         createdAt: { gte: cutoff },
       },
       select: {
         eventType: true,
         deliveryClass: true,
+        receiptStatus: true,
+        receiptError: true,
       },
     });
 
-    const sent = events.filter((event: { eventType: string; deliveryClass: string | null }) => event.eventType === "sent").length;
-    const failed = events.filter((event: { eventType: string; deliveryClass: string | null }) => event.eventType === "failed").length;
-    const clicked = events.filter((event: { eventType: string; deliveryClass: string | null }) => event.eventType === "clicked").length;
-    const openedApp = events.filter((event: { eventType: string; deliveryClass: string | null }) => event.eventType === "opened_app").length;
-    const transientFailures = events.filter((event: { eventType: string; deliveryClass: string | null }) => event.eventType === "failed" && event.deliveryClass === "transient").length;
-    const permanentFailures = events.filter((event: { eventType: string; deliveryClass: string | null }) => event.eventType === "failed" && event.deliveryClass === "permanent").length;
+    // Expo accepted these, but Google or Apple then refused them.
+    const refusedLater = (event: DeliveryMetricEvent) => event.eventType === "sent" && event.receiptStatus === "failed";
+    const count = (matches: (event: DeliveryMetricEvent) => boolean) => events.filter(matches).length;
+
+    const refused = count(refusedLater);
+    const refusedForNow = count((event) => refusedLater(event) && isTransientExpoError(event.receiptError));
+    // Accepted by Expo, with no answer yet or none that will ever come.
+    const unconfirmed = count(
+      (event) => event.eventType === "sent" && (event.receiptStatus === "pending" || event.receiptStatus === "unknown"),
+    );
+    const sent = count((event) => event.eventType === "sent") - refused - unconfirmed;
+    const failed = count((event) => event.eventType === "failed") + refused;
+    const clicked = count((event) => event.eventType === "clicked");
+    const openedApp = count((event) => event.eventType === "opened_app");
+    const transientFailures =
+      count((event) => event.eventType === "failed" && event.deliveryClass === "transient") + refusedForNow;
+    const permanentFailures =
+      count((event) => event.eventType === "failed" && event.deliveryClass === "permanent") + refused - refusedForNow;
+    // Only settled messages: an unconfirmed one is neither a success nor a failure.
     const attempts = sent + failed;
     const failureRate = attempts > 0 ? failed / attempts : 0;
 
@@ -533,6 +565,7 @@ export class PushNotificationService {
       windowMinutes: minutes,
       sent,
       failed,
+      unconfirmed,
       clicked,
       openedApp,
       transientFailures,
@@ -644,6 +677,8 @@ export class PushNotificationService {
     providerStatusCode?: number | null;
     attemptCount?: number;
     metadata?: Record<string, unknown>;
+    mobilePushTokenId?: string;
+    ticketId?: string | null;
   }) {
     const endpointHash = input.endpoint
       ? createHash("sha256").update(input.endpoint).digest("hex").slice(0, 16)
@@ -661,6 +696,10 @@ export class PushNotificationService {
         providerStatusCode: input.providerStatusCode ?? null,
         attemptCount: input.attemptCount ?? null,
         metadata: input.metadata ? JSON.stringify(input.metadata).slice(0, 4000) : null,
+        mobilePushTokenId: input.mobilePushTokenId ?? null,
+        ticketId: input.ticketId ?? null,
+        // Accepted by Expo is not yet delivered; pushReceiptCheck.ts settles it later.
+        receiptStatus: input.ticketId ? "pending" : null,
       },
     });
   }
