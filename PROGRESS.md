@@ -49,7 +49,7 @@ Push delivery receipts, 2027-01-01 (merged into `master` as PR #17, live in prod
 
 CONFIRMED in production, 2027-01-01: a chat task sent a real notification to the emulator (app pointed at production with `EXPO_PUBLIC_API_URL` for one Metro run, nothing committed); sent 11:08:17 UTC, receipt `delivered` at 11:29:04 UTC.
 
-Slack alerts, 2027-01-01 (branch `fix/slack-ops-alerts`, pull request open, not merged): the alert body now has the `text` field Slack needs, a refused alert is logged (never the URL), and it can be sent again after 1 minute instead of 10 (developer's choices). Type check and four backend tests passed. A test alert from this code reached a real Slack channel (2027-01-01). NOT tested: an alert sent from production.
+Slack alerts, 2027-01-01 (merged into `master` as PR #18; `OPS_ALERT_WEBHOOK_URL` set on Render by the developer, pointing at their own Xemora Slack workspace, `#alerts`): the alert body now has the `text` field Slack needs, a refused alert is logged (never the URL), and it can be sent again after 1 minute instead of 10 (developer's choices). Type check and four backend tests passed. A test alert from this code reached a real Slack channel (2027-01-01). NOT tested: an alert sent from production.
 
 Mobile still lacks: voice transcription (speech to text).
 
@@ -58,7 +58,7 @@ Mobile still lacks: voice transcription (speech to text).
 1. Developer: rebuild the Android dev app once (`npx expo prebuild --platform android`, then `npx expo run:android --port 8082`), because `app.json` now lists the `expo-camera` and `expo-av` plugins.
 2. Developer: check on a device, in this order, then merge the stacked branches into `master` in the same order (each holds the one before it; merging the last one merges all): `mobile-parity/security-center`, `mobile-parity/chat-delete-message`, `mobile-parity/face-id`, `mobile-parity/voice-id-and-cloning`, `mobile-parity/chat-documents`, `mobile-parity/face-playground`, `mobile-parity/playground-characters`, `mobile-parity/change-email`. First check Voice ID setup: if the voice engine refuses .m4a audio, the recorder's format must change before anything voice-related is merged. Face, voice and uploads touch sign-in and biometric data, so an independent review is recommended (plan, section 4).
 3. Developer: commit and push the chat reply formatting from the local machine (`libs/markdown.ts`, `components/chat/formatted-text.tsx`, `code-block.tsx`); expect a small conflict with the long-press change in `app/features/chats/[id].tsx`.
-4. Slack alerts: merge PR #18, then set the Slack webhook on Render as `OPS_ALERT_WEBHOOK_URL`.
+4. Slack alerts: set up and merged. The first real alert from production is still to be seen; if none arrives when one should, look for `[ops-alert] webhook dispatch failed` in the Render logs.
 5. Speech to text, not built: the web's Voice Lab transcript comes from the browser's speech recognition; mobile would need a native speech-recognition package (none is listed today).
 
 Waiting from 2026-11-01 (ops branch):
