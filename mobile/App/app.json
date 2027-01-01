@@ -59,6 +59,13 @@
       "runtimeVersion": {
         "policy": "sdkVersion"
       }
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "c53d9ba1-6e34-40c5-a3bd-3c38fde153dc"
+      }
+    },
+    "owner": "nabasaamos83_s"
   }
 }
