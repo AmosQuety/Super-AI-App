@@ -51,6 +51,15 @@ export class OpsAlertingService {
     });
   }
 
+  // No threshold: refused credentials stop every mobile notification, so the first one matters.
+  async alertPushCredentialsRejected(error: string): Promise<void> {
+    const cooldownMs = Number(process.env.ALERT_COOLDOWN_MS ?? 10 * 60 * 1000);
+    await this.emitAlertWithCooldown("push-credentials-rejected", cooldownMs, {
+      message: "Mobile push credentials were refused; check the FCM V1 (Android) and APNs (iOS) keys in the Expo project",
+      error,
+    });
+  }
+
   async checkTaskFailureSpike(): Promise<void> {
     const windowMinutes = Number(process.env.ALERT_WINDOW_MINUTES ?? 15);
     const threshold = Number(process.env.ALERT_TASK_FAILURE_SPIKE_THRESHOLD ?? 15);
@@ -103,6 +112,8 @@ export class OpsAlertingService {
           timestamp: new Date().toISOString(),
           ...payload,
         }),
+        // A webhook that never answers must not hold up the notifications waiting behind it.
+        signal: AbortSignal.timeout(5_000),
       });
     } catch (error) {
       logger.warn("[ops-alert] webhook dispatch failed", {

@@ -15,6 +15,8 @@ const REQUIRED: Array<[string, string]> = [
   ["resolveAddress: (request: any) => addressFromRequest(app, request)", "WebSocket callers must be identified like HTTP callers"],
   ["startAuditRetention(prisma)", "audit rows past their retention are never deleted otherwise"],
   ["stopAuditRetention?.()", "the retention job must stop with the server"],
+  ["startPushReceiptCheck(prisma)", "a refused Firebase key goes unnoticed otherwise"],
+  ["stopPushReceiptCheck?.()", "the receipt check must stop with the server"],
   ["startMetricSummary()", "security counts only reach the logs through the summary line"],
   ["stopMetricSummary?.()", "the summary must flush its last counts at shutdown"],
 ];
